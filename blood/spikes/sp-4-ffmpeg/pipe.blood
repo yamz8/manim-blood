@@ -1,0 +1,519 @@
+// SP-4: stream raw RGBA to ffmpeg through std.sys.spawn_io, then read it back.
+// Argv follows manimlib/scene/scene_file_writer.py open_movie_pipe (libx264, yuv420p).
+namespace sp4
+
+priv const WIDTH: u64 = 1920
+priv const HEIGHT: u64 = 1080
+priv const FPS: u64 = 30
+priv const FRAMES: u64 = 90
+priv const BAR_W: u64 = 80
+priv const BAR_STEP: u64 = 20
+priv const DARK: u8 = 32
+priv const ROW: u64 = WIDTH * 4
+priv const FRAME_BYTES: u64 = ROW * HEIGHT
+priv const BUDGET_NS: u64 = 90_000_000_000
+
+/// Numbers the test prints. No filesystem path is included.
+priv struct Report {
+    write_ms: u64
+    finish_ms: u64
+    max_frame_ms: u64
+    probe: str
+    frames: u64
+    decoded_bytes: u64
+    leftover: u64
+    mid0: u64
+    mid89: u64
+}
+
+@derive(Show)
+priv struct Failed {
+    what: str
+    detail: str
+}
+
+priv fn write_options() -> std.sys.SpawnOptions {
+    std.sys.SpawnOptions {
+        stdin: .Pipe,
+        stdout: .Null,
+        stderr: .Capture,
+        own_group: true,
+        reset_sigpipe: true,
+    }
+}
+
+priv fn read_options() -> std.sys.SpawnOptions {
+    std.sys.SpawnOptions {
+        stdin: .Null,
+        stdout: .Capture,
+        stderr: .Capture,
+        own_group: true,
+        reset_sigpipe: true,
+    }
+}
+
+priv fn unread_stdout_options() -> std.sys.SpawnOptions {
+    std.sys.SpawnOptions {
+        stdin: .Pipe,
+        stdout: .Capture,
+        stderr: .Null,
+        own_group: true,
+        reset_sigpipe: true,
+    }
+}
+
+priv fn with_budget(mut cmd: std.sys.Command) {
+    std.sys.timeout(mut cmd, BUDGET_NS)
+}
+
+/// Same shape as SceneFileWriter.open_movie_pipe with the libx264 / yuv420p defaults.
+priv fn write_command(path: str, loglevel: str) -> std.sys.Command {
+    let cmd = std.sys.command("ffmpeg")
+    std.sys.arg(mut cmd, "-y")
+    std.sys.arg(mut cmd, "-f")
+    std.sys.arg(mut cmd, "rawvideo")
+    std.sys.arg(mut cmd, "-s")
+    std.sys.arg(mut cmd, "${WIDTH}x${HEIGHT}")
+    std.sys.arg(mut cmd, "-pix_fmt")
+    std.sys.arg(mut cmd, "rgba")
+    std.sys.arg(mut cmd, "-r")
+    std.sys.arg(mut cmd, "${FPS}")
+    std.sys.arg(mut cmd, "-i")
+    std.sys.arg(mut cmd, "-")
+    std.sys.arg(mut cmd, "-an")
+    std.sys.arg(mut cmd, "-loglevel")
+    std.sys.arg(mut cmd, loglevel)
+    std.sys.arg(mut cmd, "-vcodec")
+    std.sys.arg(mut cmd, "libx264")
+    std.sys.arg(mut cmd, "-pix_fmt")
+    std.sys.arg(mut cmd, "yuv420p")
+    std.sys.arg(mut cmd, path)
+    with_budget(mut cmd)
+    cmd
+}
+
+priv fn read_command(path: str) -> std.sys.Command {
+    let cmd = std.sys.command("ffmpeg")
+    std.sys.arg(mut cmd, "-v")
+    std.sys.arg(mut cmd, "error")
+    std.sys.arg(mut cmd, "-i")
+    std.sys.arg(mut cmd, path)
+    std.sys.arg(mut cmd, "-f")
+    std.sys.arg(mut cmd, "rawvideo")
+    std.sys.arg(mut cmd, "-pix_fmt")
+    std.sys.arg(mut cmd, "rgba")
+    std.sys.arg(mut cmd, "-")
+    with_budget(mut cmd)
+    cmd
+}
+
+priv fn probe_command(path: str) -> std.sys.Command {
+    let cmd = std.sys.command("ffprobe")
+    std.sys.arg(mut cmd, "-v")
+    std.sys.arg(mut cmd, "error")
+    std.sys.arg(mut cmd, "-select_streams")
+    std.sys.arg(mut cmd, "v:0")
+    std.sys.arg(mut cmd, "-show_entries")
+    std.sys.arg(mut cmd, "stream=width,height,nb_frames,r_frame_rate,avg_frame_rate,duration,codec_name,pix_fmt")
+    std.sys.arg(mut cmd, "-of")
+    std.sys.arg(mut cmd, "default=noprint_wrappers=1")
+    std.sys.arg(mut cmd, path)
+    cmd
+}
+
+/// One dark row, then a bright bar, then that row copied down the frame.
+priv fn fill_frame(mut frame: std.bytes.Bytes, index: u64) {
+    if frame.len() != FRAME_BYTES {
+        frame.resize(FRAME_BYTES, 0)
+    }
+    let x0 = index * BAR_STEP
+    let x1 = x0 + BAR_W
+    for x in 0..WIDTH {
+        let i = x * 4
+        let v: u8 = if x >= x0 && x < x1 { 255 } else { DARK }
+        frame.set(i, v)
+        frame.set(i + 1, v)
+        frame.set(i + 2, v)
+        frame.set(i + 3, 255)
+    }
+    loop (filled: u64 = 1) {
+        if filled >= HEIGHT {
+            break
+        }
+        let room = HEIGHT - filled
+        let n = if filled < room { filled } else { room }
+        frame.copy_within(filled * ROW, 0, n * ROW)
+        continue(filled + n)
+    }
+}
+
+priv fn mid_row(buf: std.bytes.Bytes) -> std.bytes.Bytes {
+    let start = (HEIGHT / 2) * ROW
+    let row = std.bytes.Bytes.with_capacity(ROW)
+    row.push_bytes(buf.view_of()[start..start + ROW])
+    row
+}
+
+/// Midpoint of pixels whose RGB channels are all at least 200. yuv420p is lossy.
+priv fn bright_center(row: [u8]) -> u64 fails { NotFound } {
+    let first: u64 = 0
+    let last: u64 = 0
+    let count: u64 = 0
+    for x in 0..WIDTH {
+        let i = x * 4
+        let r = row[i].to_u64()
+        let g = row[i + 1].to_u64()
+        let b = row[i + 2].to_u64()
+        if r >= 200 && g >= 200 && b >= 200 {
+            if count == 0 {
+                first = x
+            }
+            last = x
+            count += 1
+        }
+    }
+    if count == 0 {
+        fail NotFound {}
+    }
+    (first + last) / 2
+}
+
+priv fn drain_stderr(mut child: std.sys.IoChild) -> str fails { std.sys.IoError } {
+    let err = std.bytes.Bytes.new()
+    loop {
+        let n = child.read_stderr_some(mut err)?
+        if n == 0 {
+            break
+        }
+    }
+    err.into_str_lossy()
+}
+
+priv fn exit_ok(exit: std.sys.Exit, what: str, detail: str) fails { Failed } {
+    if !(exit is .Code(0)) {
+        fail Failed { what: what.clone(), detail: "exit=$exit ${detail.clone()}" }
+    }
+}
+
+/// `wait` consumes the child, and so does `abort`. Keep the child for `defer abort` and reap with `wait_within`.
+priv fn reap(mut child: std.sys.IoChild, what: str) -> std.sys.Exit fails { std.sys.IoError, Failed } {
+    let maybe = child.wait_within(BUDGET_NS)?
+    if maybe is .Some(status) {
+        status
+    } else {
+        fail Failed { what: what.clone(), detail: "still running after budget" }
+    }
+}
+
+priv fn write_movie(path: str) -> (u64, u64, u64) needs { std.sys.Process, std.sys.Clock } fails { std.sys.IoError, Failed } {
+    let child = std.sys.spawn_io(write_command(path, "error"), write_options())?
+    defer std.sys.IoChild.abort(move child)
+    let frame = std.bytes.Bytes.with_capacity(FRAME_BYTES)
+    let timer = std.time.Timer.start()
+    let max_frame_ms: u64 = 0
+    for index in 0..FRAMES {
+        fill_frame(mut frame, index)
+        let frame_timer = std.time.Timer.start()
+        child.write_all(frame.view_of())?
+        let frame_ms = frame_timer.elapsed_ms()
+        if frame_ms > max_frame_ms {
+            max_frame_ms = frame_ms
+        }
+    }
+    let write_ms = timer.elapsed_ms()
+    child.close_stdin()
+    let err = drain_stderr(mut child)?
+    exit_ok(reap(mut child, "ffmpeg write")?, "ffmpeg write", err)?
+    (write_ms, timer.elapsed_ms(), max_frame_ms)
+}
+
+priv fn read_movie(path: str) -> (u64, u64, u64, u64, u64) needs { std.sys.Process } fails { std.sys.IoError, Failed, NotFound } {
+    let child = std.sys.spawn_io(read_command(path), read_options())?
+    defer std.sys.IoChild.abort(move child)
+    let buf = std.bytes.Bytes.with_capacity(FRAME_BYTES)
+    let frames: u64 = 0
+    let mid0: u64 = 0
+    let mid89: u64 = 0
+    loop {
+        while buf.len() >= FRAME_BYTES {
+            if frames == 0 || frames == FRAMES - 1 {
+                let row = mid_row(buf)
+                let mid = bright_center(row.view_of())?
+                if frames == 0 {
+                    mid0 = mid
+                } else {
+                    mid89 = mid
+                }
+            }
+            buf.consume(FRAME_BYTES)
+            frames += 1
+        }
+        let n = child.read_stdout_some(mut buf)?
+        if n == 0 {
+            break
+        }
+    }
+    let leftover = buf.len()
+    let err = drain_stderr(mut child)?
+    exit_ok(reap(mut child, "ffmpeg read")?, "ffmpeg read", err)?
+    (frames, frames * FRAME_BYTES, leftover, mid0, mid89)
+}
+
+priv fn probe_movie(path: str) -> str needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let out = std.sys.Process.run(probe_command(path))?
+    out.stdout
+}
+
+priv fn run() -> Report needs { std.sys.Process, std.sys.Fs, std.sys.Env, std.sys.Clock } fails { std.sys.IoError, Failed, NotFound, std.sys.Nonzero } {
+    let dir = std.r#test.TempDir.with_prefix("sp4")?
+    defer std.r#test.TempDir.close_quiet(move dir)
+    let path = std.path.join(dir.path(), "bar.mp4")
+    let (write_ms, finish_ms, max_frame_ms) = write_movie(path)?
+    let probe = probe_movie(path)?
+    let (frames, decoded_bytes, leftover, mid0, mid89) = read_movie(path)?
+    Report {
+        write_ms: write_ms,
+        finish_ms: finish_ms,
+        max_frame_ms: max_frame_ms,
+        probe: probe,
+        frames: frames,
+        decoded_bytes: decoded_bytes,
+        leftover: leftover,
+        mid0: mid0,
+        mid89: mid89,
+    }
+}
+
+@derive(Copy)
+priv enum WriteStep {
+    Wrote { n: u64 }
+    Blocked
+}
+
+@derive(Copy)
+priv struct Stall {
+    stalled: bool
+    frames: u64
+    blocked: u64
+    short_writes: u64
+    first_n: u64
+    elapsed_ms: u64
+}
+
+/// One non-blocking write. `WouldBlock` is a full stdin pipe, not an error.
+priv fn write_step(mut child: std.sys.IoChild, bytes: [u8]) -> WriteStep fails { std.sys.IoError } {
+    let n = child.write_some(bytes) catch {
+        std.sys.IoError { kind, .. } if kind is .WouldBlock => return .Blocked,
+        _ => ?,
+    }
+    .Wrote(n)
+}
+
+/// `write_some` does not drain stderr. A chatty ffmpeg can fill that pipe and stop reading stdin.
+priv fn probe_stall(path: str) -> Stall needs { std.sys.Process, std.sys.Clock } fails { std.sys.IoError } {
+    let child = std.sys.spawn_io(write_command(path, "debug"), write_options())?
+    defer std.sys.IoChild.abort(move child)
+    let frame = std.bytes.Bytes.with_capacity(FRAME_BYTES)
+    let timer = std.time.Timer.start()
+    let index: u64 = 0
+    let off: u64 = 0
+    let blocked: u64 = 0
+    let short_writes: u64 = 0
+    let first_n: u64 = 0
+    let saw_first = false
+    let stalled = false
+    while index < 2 && !stalled && timer.elapsed_ms() < 8000 {
+        if off == 0 {
+            fill_frame(mut frame, index)
+        }
+        let rest = frame.view_of()[off..]
+        match write_step(mut child, rest)? {
+            .Blocked => {
+                blocked += 1
+                if blocked >= 200 {
+                    stalled = true
+                } else {
+                    std.sys.Clock.sleep(std.time.millis(1))
+                }
+            },
+            .Wrote(n) => {
+                if n == 0 {
+                    stalled = true
+                } else {
+                    if !saw_first {
+                        first_n = n
+                        saw_first = true
+                    }
+                    if n < rest.len() {
+                        short_writes += 1
+                    }
+                    blocked = 0
+                    off += n
+                    if off >= FRAME_BYTES {
+                        off = 0
+                        index += 1
+                    }
+                }
+            },
+        }
+    }
+    if index < 2 && timer.elapsed_ms() >= 8000 {
+        stalled = true
+    }
+    Stall {
+        stalled: stalled,
+        frames: index,
+        blocked: blocked,
+        short_writes: short_writes,
+        first_n: first_n,
+        elapsed_ms: timer.elapsed_ms(),
+    }
+}
+
+/// ffmpeg writes raw frames to stdout. Nobody reads that pipe. `write_some` should stop.
+priv fn probe_unread_stdout() -> Stall needs { std.sys.Process, std.sys.Clock } fails { std.sys.IoError } {
+    let cmd = std.sys.command("ffmpeg")
+    std.sys.arg(mut cmd, "-loglevel")
+    std.sys.arg(mut cmd, "error")
+    std.sys.arg(mut cmd, "-f")
+    std.sys.arg(mut cmd, "rawvideo")
+    std.sys.arg(mut cmd, "-s")
+    std.sys.arg(mut cmd, "64x64")
+    std.sys.arg(mut cmd, "-pix_fmt")
+    std.sys.arg(mut cmd, "rgba")
+    std.sys.arg(mut cmd, "-r")
+    std.sys.arg(mut cmd, "30")
+    std.sys.arg(mut cmd, "-i")
+    std.sys.arg(mut cmd, "-")
+    std.sys.arg(mut cmd, "-an")
+    std.sys.arg(mut cmd, "-f")
+    std.sys.arg(mut cmd, "rawvideo")
+    std.sys.arg(mut cmd, "-pix_fmt")
+    std.sys.arg(mut cmd, "rgba")
+    std.sys.arg(mut cmd, "-")
+    with_budget(mut cmd)
+    let child = std.sys.spawn_io(cmd, unread_stdout_options())?
+    defer std.sys.IoChild.abort(move child)
+    let frame = std.bytes.Bytes.with_capacity(64 * 64 * 4)
+    frame.resize(64 * 64 * 4, 255)
+    let timer = std.time.Timer.start()
+    let index: u64 = 0
+    let off: u64 = 0
+    let blocked: u64 = 0
+    let short_writes: u64 = 0
+    let first_n: u64 = 0
+    let saw_first = false
+    let stalled = false
+    let frame_bytes = frame.len()
+    while index < 64 && !stalled && timer.elapsed_ms() < 8000 {
+        let rest = frame.view_of()[off..]
+        match write_step(mut child, rest)? {
+            .Blocked => {
+                blocked += 1
+                if blocked >= 200 {
+                    stalled = true
+                } else {
+                    std.sys.Clock.sleep(std.time.millis(1))
+                }
+            },
+            .Wrote(n) => {
+                if n == 0 {
+                    stalled = true
+                } else {
+                    if !saw_first {
+                        first_n = n
+                        saw_first = true
+                    }
+                    if n < rest.len() {
+                        short_writes += 1
+                    }
+                    blocked = 0
+                    off += n
+                    if off >= frame_bytes {
+                        off = 0
+                        index += 1
+                    }
+                }
+            },
+        }
+    }
+    if index < 64 && timer.elapsed_ms() >= 8000 {
+        stalled = true
+    }
+    Stall {
+        stalled: stalled,
+        frames: index,
+        blocked: blocked,
+        short_writes: short_writes,
+        first_n: first_n,
+        elapsed_ms: timer.elapsed_ms(),
+    }
+}
+
+priv fn field(text: str, key: str) -> str fails { NotFound } {
+    let prefix = "$key="
+    for line in text.lines() {
+        if line.starts_with(prefix) {
+            return line[prefix.len()..].trim()
+        }
+    }
+    fail NotFound {}
+}
+
+test "bar moves in a generated frame" {
+    let frame = std.bytes.Bytes.with_capacity(FRAME_BYTES)
+    fill_frame(mut frame, 0)
+    let row0 = mid_row(frame)
+    assert bright_center(row0.view_of())? == 39
+    fill_frame(mut frame, 89)
+    let row89 = mid_row(frame)
+    assert bright_center(row89.view_of())? == 1819
+    assert bright_center(row0.view_of())? == 39
+}
+
+@timeout(ms: 120000)
+test "streams 1080p30 rgba through ffmpeg" {
+    provide { std.sys.Host } {
+        let r = run()?
+        std.sys.Stdio.eprintln("sp4 write_ms=${r.write_ms} finish_ms=${r.finish_ms} max_frame_ms=${r.max_frame_ms} frames=${r.frames} decoded_bytes=${r.decoded_bytes} leftover=${r.leftover} mid0=${r.mid0} mid89=${r.mid89}")
+        std.sys.Stdio.eprintln(r.probe)
+        let duration = std.num.parse_f64(field(r.probe, "duration")?)?
+        std.test.assert_eq("width", field(r.probe, "width")?, "1920")
+        std.test.assert_eq("height", field(r.probe, "height")?, "1080")
+        std.test.assert_eq("nb_frames", field(r.probe, "nb_frames")?, "90")
+        std.test.assert_eq("r_frame_rate", field(r.probe, "r_frame_rate")?, "30/1")
+        std.test.assert_eq("codec", field(r.probe, "codec_name")?, "h264")
+        std.test.assert_eq("pix_fmt", field(r.probe, "pix_fmt")?, "yuv420p")
+        assert duration > 2.9 && duration < 3.1
+        assert r.frames == FRAMES
+        assert r.decoded_bytes == FRAMES * FRAME_BYTES
+        assert r.leftover == 0
+        assert r.mid0 < 200
+        assert r.mid89 > 1500
+        assert r.mid89 > r.mid0 + 1000
+    }
+}
+
+@timeout(ms: 20000)
+test "write_some of a full frame is partial" {
+    provide { std.sys.Host } {
+        let dir = std.r#test.TempDir.with_prefix("sp4stall")?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let path = std.path.join(dir.path(), "stall.mp4")
+        let s = probe_stall(path)?
+        std.sys.Stdio.eprintln("sp4 partial stalled=${s.stalled} frames=${s.frames} blocked=${s.blocked} short_writes=${s.short_writes} first_n=${s.first_n} elapsed_ms=${s.elapsed_ms}")
+        assert s.frames == 2
+        assert s.first_n > 0 && s.first_n < FRAME_BYTES
+        assert s.short_writes > 0
+    }
+}
+
+@timeout(ms: 20000)
+test "unread captured stdout stalls write_some" {
+    provide { std.sys.Host } {
+        let s = probe_unread_stdout()?
+        std.sys.Stdio.eprintln("sp4 unread_stdout stalled=${s.stalled} frames=${s.frames} blocked=${s.blocked} short_writes=${s.short_writes} first_n=${s.first_n} elapsed_ms=${s.elapsed_ms}")
+        assert s.stalled
+        assert s.blocked >= 200
+    }
+}
