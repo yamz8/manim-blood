@@ -1,3 +1,8 @@
+> [!NOTE]
+> **manim-blood** is a port of [3b1b/manim](https://github.com/3b1b/manim) (ManimGL) to the [Blood](https://github.com/anomalyco/blood) language.
+> It is at an early stage: there is a [plan](blood/docs/PLAN.md) and no Blood code yet.
+> The Python source below is kept unchanged as the reference for the port. The `master` branch mirrors upstream; work happens on `blood`.
+
 <p align="center">
     <a href="https://github.com/3b1b/manim">
         <img src="https://raw.githubusercontent.com/3b1b/manim/master/logo/cropped.png">
