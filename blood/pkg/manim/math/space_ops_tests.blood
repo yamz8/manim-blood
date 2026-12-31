@@ -1,0 +1,434 @@
+namespace manim.math
+
+/// Absolute tolerance against the Python reference. The brief requires `1e-9`.
+priv const TOL: f64 = 1e-9
+
+priv fn close(got: f64, want: f64) -> bool {
+    if std.f64.is_nan(got) && std.f64.is_nan(want) { return true }
+    (got - want).abs() <= TOL
+}
+
+priv fn close3(got: math.DVec3, x: f64, y: f64, z: f64) -> bool {
+    close(got.x, x) && close(got.y, y) && close(got.z, z)
+}
+
+priv fn close2(got: math.DVec2, x: f64, y: f64) -> bool {
+    close(got.x, x) && close(got.y, y)
+}
+
+priv fn close4(got: math.DVec4, x: f64, y: f64, z: f64, w: f64) -> bool {
+    close(got.x, x) && close(got.y, y) && close(got.z, z) && close(got.w, w)
+}
+
+/// Row-major NumPy layout. `DMat3` stores those rows as columns.
+priv fn close_rows(
+    got: math.DMat3,
+    r00: f64, r01: f64, r02: f64,
+    r10: f64, r11: f64, r12: f64,
+    r20: f64, r21: f64, r22: f64,
+) -> bool {
+    close(got.x_axis.x, r00) && close(got.y_axis.x, r01) && close(got.z_axis.x, r02)
+        && close(got.x_axis.y, r10) && close(got.y_axis.y, r11) && close(got.z_axis.y, r12)
+        && close(got.x_axis.z, r20) && close(got.y_axis.z, r21) && close(got.z_axis.z, r22)
+}
+
+priv fn v3(x: f64, y: f64, z: f64) -> math.DVec3 {
+    math.DVec3.new(x, y, z)
+}
+
+priv fn square_complex(z: math.DVec2) -> math.DVec2 {
+    math.DVec2.new(z.x * z.x - z.y * z.y, 2.0 * z.x * z.y)
+}
+
+test "cross and cross2d match python" {
+    let got = cross(v3(1.0, 2.0, 3.0), v3(4.0, -5.0, 6.0))
+    assert close3(got, 27.0, 6.0, -13.0)
+    assert close(cross2d(math.DVec2.new(1.0, 2.0), math.DVec2.new(4.0, -5.0)), -13.0)
+    assert close3(cross(math.DVec3.ZERO, v3(1.0, 2.0, 3.0)), 0.0, 0.0, 0.0)
+    assert close3(cross(v3(1.0, 1.0, 1.0), v3(1.0, 1.0, 1.0)), 0.0, 0.0, 0.0)
+    let batch = cross_many(
+        [v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0)],
+        [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0)],
+    )?
+    assert batch.len() == 2
+    assert close3(batch[0], 0.0, 0.0, 0.0)
+    assert close3(batch[1], 0.0, 0.0, 1.0)
+    let flat = cross2d_many(
+        [math.DVec2.new(1.0, 0.0), math.DVec2.new(0.0, 1.0)],
+        [math.DVec2.new(0.0, 1.0), math.DVec2.new(1.0, 0.0)],
+    )?
+    assert close(flat[0], 1.0)
+    assert close(flat[1], -1.0)
+    assert cross_many([], [])?.len() == 0
+    assert (try cross_many([math.DVec3.X], [])) is .Err(.Length)
+}
+
+test "norms distances and normalize match python" {
+    assert close(get_norm(v3(1.0, 2.0, 3.0)), 3.7416573867739413)
+    assert close(norm_of([3.0, 4.0]), 5.0)
+    assert close(norm_of([1.0, 2.0, 2.0, 4.0]), 5.0)
+    assert close(norm_of([]), 0.0)
+    assert close(get_dist(v3(1.0, 2.0, 3.0), v3(4.0, -5.0, 6.0)), 8.1853527718724504)
+    let unit = normalize(v3(1.0, 2.0, 3.0))
+    assert close3(unit, 0.2672612419124244, 0.53452248382484879, 0.80178372573727319)
+    assert close3(normalize(math.DVec3.ZERO), 0.0, 0.0, 0.0)
+    let fb = normalize(math.DVec3.ZERO, fall_back: .Some(v3(3.0, 4.0, 0.0)))
+    assert close3(fb, 3.0, 4.0, 0.0)
+    assert close3(normalize(math.DVec3.X, fall_back: .Some(math.DVec3.Y)), 1.0, 0.0, 0.0)
+    let parts = normalize_components([0.0, 0.0, 0.0])
+    assert parts.len() == 3
+    assert close(parts[0], 0.0)
+    let scaled = normalize_components([3.0, 4.0])
+    assert close(scaled[0], 0.6)
+    assert close(scaled[1], 0.8)
+}
+
+test "polyline and center of mass match python" {
+    let pts = [v3(0.0, 0.0, 0.0), v3(3.0, 4.0, 0.0), v3(3.0, 4.0, 12.0)]
+    assert close(poly_line_length(pts), 17.0)
+    assert close(poly_line_length(pts[0..1]), 0.0)
+    assert close(poly_line_length([]), 0.0)
+    let com = center_of_mass([v3(1.0, 2.0, 3.0), v3(4.0, -5.0, 6.0), v3(0.0, 1.0, -1.0)])
+    assert close3(com, 1.6666666666666667, -0.66666666666666663, 2.6666666666666665)
+    assert close3(midpoint(v3(0.0, 0.0, 0.0), v3(3.0, 4.0, 0.0)), 1.5, 2.0, 0.0)
+    let empty = center_of_mass([])
+    assert std.f64.is_nan(empty.x)
+    assert std.f64.is_nan(empty.y)
+    assert std.f64.is_nan(empty.z)
+}
+
+test "quaternion product and conjugate match python" {
+    let q1 = quaternion_from_angle_axis(0.4, v3(0.2, 0.3, 0.9))
+    assert close4(q1, 0.04098235375240851, 0.061473530628612758, 0.18442059188583826, 0.98006657784124163)
+    let q2 = quaternion_from_angle_axis(-1.1, v3(1.0, -0.2, 0.4))
+    assert close4(q2, -0.47714597634198153, 0.0954291952683963, -0.1908583905367926, 0.85252452205950568)
+    let prod = quaternion_mult([q1, q2])
+    assert close4(prod, -0.46202821040953634, 0.065760939855968994, 0.0034119081194990894, 0.88441720384556344)
+    assert close4(quaternion_conjugate(q1), -0.04098235375240851, -0.061473530628612758, -0.18442059188583826, 0.98006657784124163)
+    assert close4(quaternion_mult([]), 0.0, 0.0, 0.0, 1.0)
+    assert close4(quaternion_mult([q1]), q1.x, q1.y, q1.z, q1.w)
+    assert close4(quaternion_from_angle_axis(1.2, math.DVec3.ZERO), 0.0, 0.0, 0.0, 1.0)
+    assert close4(quaternion_from_angle_axis(0.0, v3(0.0, 0.0, 1.0)), 0.0, 0.0, 0.0, 1.0)
+}
+
+test "angle axis and rotation matrices match python" {
+    let q1 = quaternion_from_angle_axis(0.4, v3(0.2, 0.3, 0.9))
+    let (angle, axis) = angle_axis_from_quaternion(q1)?
+    assert close(angle, 0.39999999999999991)
+    assert close3(axis, 0.20628424925175873, 0.30942637387763811, 0.92827912163291415)
+    let q2 = quaternion_from_angle_axis(-1.1, v3(1.0, -0.2, 0.4))
+    let (angle2, axis2) = angle_axis_from_quaternion(q2)?
+    assert close(angle2, 1.1)
+    assert close3(axis2, -0.9128709291752768, 0.18257418583505536, -0.3651483716701107)
+    let (ident_angle, ident_axis) = angle_axis_from_quaternion(math.DVec4.new(0.0, 0.0, 0.0, 1.0))?
+    assert close(ident_angle, 0.0)
+    assert std.f64.is_nan(ident_axis.x)
+    assert std.f64.is_nan(ident_axis.y)
+    assert std.f64.is_nan(ident_axis.z)
+    let (neg_angle, neg_axis) = angle_axis_from_quaternion(math.DVec4.new(0.0, 0.0, 0.0, -1.0))?
+    assert close(neg_angle, 0.0)
+    assert std.f64.is_nan(neg_axis.x)
+    assert (try angle_axis_from_quaternion(math.DVec4.ZERO)) is .Err(.ZeroQuat)
+    assert (try rotation_matrix_from_quaternion(math.DVec4.ZERO)) is .Err(.ZeroQuat)
+    let rm = rotation_matrix(0.4, v3(0.2, 0.3, 0.9))
+    assert close_rows(
+        rm,
+        0.92442010064106017, -0.35645025678875686, 0.13561228545379447,
+        0.36652757670328218, 0.92861898393877906, -0.057656900580322405,
+        -0.10538032571021855, 0.10300484019568629, 0.98908290342593097,
+    )
+    let rmt = rotation_matrix_transpose(0.4, v3(0.2, 0.3, 0.9))
+    assert close_rows(
+        rmt,
+        0.92442010064106017, 0.36652757670328218, -0.10538032571021855,
+        -0.35645025678875686, 0.92861898393877906, 0.10300484019568629,
+        0.13561228545379447, -0.057656900580322405, 0.98908290342593097,
+    )
+    assert close_rows(
+        rotation_matrix_from_quaternion(q1)?,
+        0.92442010064106017, 0.36652757670328218, -0.10538032571021855,
+        -0.35645025678875686, 0.92861898393877906, 0.10300484019568629,
+        0.13561228545379447, -0.057656900580322405, 0.98908290342593097,
+    )
+    assert close_rows(
+        rotation_matrix_transpose_from_quaternion(q1)?,
+        0.92442010064106017, -0.35645025678875686, 0.13561228545379447,
+        0.36652757670328218, 0.92861898393877906, -0.057656900580322405,
+        -0.10538032571021855, 0.10300484019568629, 0.98908290342593097,
+    )
+    assert close_rows(
+        rotation_about_z(0.3),
+        0.95533648912560598, -0.29552020666133955, 0.0,
+        0.29552020666133955, 0.95533648912560598, 0.0,
+        0.0, 0.0, 1.0,
+    )
+    assert close_rows(
+        rotation_matrix(0.0, math.DVec3.ZERO),
+        1.0, 0.0, 0.0,
+        0.0, 1.0, 0.0,
+        0.0, 0.0, 1.0,
+    )
+}
+
+test "rotate vector matches python including the unit tests" {
+    assert close3(rotate_vector(v3(1.0, 0.0, 0.0), std.f64.PI / 2.0), 0.0, 1.0, 0.0)
+    assert close3(rotate_vector(v3(1.0, 2.0, 3.0), 0.7, axis: v3(0.2, -0.5, 0.4)), -1.4021409421663347, 1.2331011856770371, 3.2424469531794635)
+    let batch = rotate_vectors([v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0)], std.f64.PI / 2.0)
+    assert close3(batch[0], 0.0, 1.0, 0.0)
+    assert close3(batch[1], -1.0, 0.0, 0.0)
+    let batch_ref = rotate_vectors([v3(1.0, 2.0, 3.0), v3(4.0, -5.0, 6.0)], std.f64.PI / 2.0)
+    assert close3(batch_ref[0], -1.9999999999999998, 1.0000000000000004, 3.0)
+    assert close3(batch_ref[1], 5.0000000000000009, 3.9999999999999991, 6.0)
+    let two = rotate_vector_2d(math.DVec2.new(1.2, -0.4), 0.7)
+    assert close2(two, 1.1754976996364626, 0.4671243497714338)
+    assert close2(rotate_vector_2d(math.DVec2.new(1.0, 0.0), std.f64.PI / 2.0), 0.0, 1.0)
+    let batch2 = rotate_vectors_2d(
+        [math.DVec2.new(1.0, 0.0), math.DVec2.new(0.0, 1.0)],
+        std.f64.PI / 2.0,
+    )
+    assert close2(batch2[0], 0.0, 1.0)
+    assert close2(batch2[1], -1.0, 0.0)
+    assert close3(rotate_vector(math.DVec3.ZERO, 1.3, axis: math.DVec3.X), 0.0, 0.0, 0.0)
+}
+
+test "angles between vectors and z_to_vector match python" {
+    assert close(angle_between_vectors(v3(1.0, 2.0, 3.0), v3(4.0, -5.0, 6.0)), 1.1966404427876283)
+    assert close(angle_between_vectors(math.DVec3.X, math.DVec3.Y), std.f64.PI / 2.0)
+    assert close(angle_between_vectors(math.DVec3.X, math.DVec3.ZERO), 0.0)
+    assert close(angle_between_vectors(math.DVec3.ZERO, math.DVec3.X), 0.0)
+    assert close(angle_of_vector(v3(3.0, 1.0, -2.0)), 0.32175055439664219)
+    assert close(angle_of_vector(math.DVec3.ZERO), 0.0)
+    assert close_rows(
+        rotation_between_vectors(v3(3.0, 1.0, -2.0), v3(-1.0, 4.0, 0.5)),
+        0.29917184265010366, -0.8189379440288227, 0.48973140842219465,
+        0.85413463139942314, 0.0010351966873708429, -0.52005092040298329,
+        0.425382463213416, 0.57388114814625446, 0.69979296066252594,
+    )
+    assert close_rows(
+        rotation_between_vectors(math.DVec3.X, math.DVec3.X),
+        1.0, 0.0, 0.0,
+        0.0, 1.0, 0.0,
+        0.0, 0.0, 1.0,
+    )
+    assert close_rows(
+        rotation_between_vectors(math.DVec3.X, math.DVec3.NEG_X),
+        -1.0, 0.0, 0.0,
+        0.0, -1.0, 0.0,
+        0.0, 0.0, 1.0,
+    )
+    assert close_rows(
+        z_to_vector(v3(1.0, 2.0, 3.0)),
+        0.96035674514745473, -0.079286509705090713, 0.26726124191242434,
+        -0.079286509705090713, 0.84142698058981857, 0.53452248382484868,
+        -0.26726124191242434, -0.53452248382484868, 0.8017837257372733,
+    )
+    assert close_rows(
+        z_to_vector(math.DVec3.Z),
+        1.0, 0.0, 0.0,
+        0.0, 1.0, 0.0,
+        0.0, 0.0, 1.0,
+    )
+    assert close_rows(
+        z_to_vector(math.DVec3.NEG_Z),
+        -1.0, 0.0, 0.0,
+        0.0, 1.0, 0.0,
+        0.0, 0.0, -1.0,
+    )
+    let nearly = rotation_between_vectors(v3(1.0, 1.0, 0.0), v3(1.0, 1.0 + 1e-9, 0.0))
+    assert close_rows(
+        nearly,
+        1.0, 0.0, 0.0,
+        0.0, 1.0, 0.0,
+        0.0, 0.0, 1.0,
+    )
+}
+
+test "project and unit normal match python" {
+    assert close3(project_along_vector(v3(4.0, -1.0, 2.0), v3(0.2, -0.5, 0.8)), 3.4199999999999999, 0.45000000000000007, -0.32000000000000028)
+    assert close3(project_along_vector(v3(1.0, 2.0, 3.0), math.DVec3.X), 0.0, 2.0, 3.0)
+    assert close3(project_along_vector(v3(1.0, 1.0, 1.0), v3(1.0, 1.0, 1.0)), -2.0, -2.0, -2.0)
+    assert close3(get_unit_normal(v3(3.0, 1.0, -2.0), v3(-1.0, 4.0, 0.5)), 0.54696603427461887, 0.032174472604389354, 0.83653628771412292)
+    assert close3(get_unit_normal(math.DVec3.X, math.DVec3.Y), 0.0, 0.0, 1.0)
+    assert close3(get_unit_normal(math.DVec3.X, math.DVec3.NEG_X), 0.0, 0.0, 1.0)
+    assert close3(get_unit_normal(math.DVec3.Z, math.DVec3.NEG_Z), 0.0, -1.0, 0.0)
+    assert close3(get_unit_normal(math.DVec3.ZERO, math.DVec3.X), 0.0, -1.0, 0.0)
+    let rows = normalize_along_axis([v3(3.0, 0.0, 0.0), math.DVec3.ZERO, v3(1.0, 2.0, 2.0)], 1)?
+    assert close3(rows[0], 1.0, 0.0, 0.0)
+    assert close3(rows[1], 0.0, 0.0, 0.0)
+    assert close3(rows[2], 0.3333333333333333, 0.6666666666666666, 0.6666666666666666)
+    assert (try normalize_along_axis([math.DVec3.X], 0)) is .Err(.Axis)
+}
+
+test "thick diagonal and compass match python" {
+    let band = thick_diagonal(4)
+    assert band.len() == 4
+    assert band[0] == [1, 1, 0, 0]
+    assert band[1] == [1, 1, 1, 0]
+    assert band[2] == [0, 1, 1, 1]
+    assert band[3] == [0, 0, 1, 1]
+    let thin = thick_diagonal(5, 1)
+    assert thin[0] == [1, 0, 0, 0, 0]
+    assert thin[1] == [0, 1, 0, 0, 0]
+    assert thin[4] == [0, 0, 0, 0, 1]
+    let wide = thick_diagonal(3, 3)
+    assert wide[0] == [1, 1, 1]
+    assert wide[1] == [1, 1, 1]
+    assert thick_diagonal(3, 0)[1] == [0, 0, 0]
+    assert thick_diagonal(2, -1)[0] == [0, 0]
+    assert thick_diagonal(0).len() == 0
+    let four = compass_directions()
+    assert four.len() == 4
+    assert close3(four[0], 1.0, 0.0, 0.0)
+    assert close3(four[1], 0.0, 1.0, 0.0)
+    assert close3(four[2], -1.0, 0.0, 0.0)
+    assert close3(four[3], 0.0, -1.0, 0.0)
+    let from_up = compass_directions(n: 4, start: math.DVec3.Y)
+    assert close3(from_up[0], 0.0, 1.0, 0.0)
+    assert close3(from_up[1], -1.0, 0.0, 0.0)
+    assert close3(from_up[2], 0.0, -1.0, 0.0)
+    assert close3(from_up[3], 1.0, 0.0, 0.0)
+    assert compass_directions(n: 0).len() == 0
+}
+
+test "complex helpers drop z and apply the function" {
+    assert close3(complex_to_r3(math.DVec2.new(0.3, -1.2)), 0.3, -1.2, 0.0)
+    assert close2(r3_to_complex(v3(0.3, -1.2, 9.0)), 0.3, -1.2)
+    let squared = apply_complex_func(v3(0.3, -1.2, 9.0), square_complex)
+    assert close3(squared, -1.35, -0.72, 0.0)
+}
+
+test "line intersection and find intersection match python" {
+    let hit = line_intersection(v3(0.0, 0.0, 5.0), v3(1.0, 1.0, 9.0), v3(0.0, 1.0, 7.0), v3(1.0, 0.0, -3.0))?
+    assert close3(hit, 0.5, 0.5, 0.0)
+    let cross = line_intersection(v3(-1.0, 2.0, 0.0), v3(3.0, 2.0, 0.0), v3(0.0, -1.0, 0.0), v3(0.0, 4.0, 0.0))?
+    assert close3(cross, 0.0, 2.0, 0.0)
+    assert (try line_intersection(v3(0.0, 0.0, 5.0), v3(2.0, 0.0, 9.0), v3(0.0, 1.0, 7.0), v3(2.0, 1.0, -3.0))) is .Err(.NoIntersection)
+    assert (try line_intersection(v3(1.0, 1.0, 0.0), v3(2.0, 2.0, 0.0), v3(0.0, 1.0, 0.0), v3(1.0, 2.0, 0.0))) is .Err(.NoIntersection)
+    assert close3(
+        find_intersection(math.DVec3.ZERO, math.DVec3.X, v3(0.0, 1.0, 0.0), v3(0.0, -1.0, 0.0)),
+        0.0, 0.0, 0.0,
+    )
+    assert close3(
+        find_intersection(math.DVec3.ZERO, v3(1.0, 1.0, 0.0), math.DVec3.X, v3(-1.0, 1.0, 0.0)),
+        0.5, 0.5, 0.0,
+    )
+    assert close3(
+        find_intersection(math.DVec3.ZERO, math.DVec3.X, v3(0.0, 1.0, 0.0), math.DVec3.X),
+        0.0, 0.0, 0.0,
+    )
+    assert close3(
+        find_intersection(v3(0.0, 0.0, 1.0), math.DVec3.X, v3(0.0, 1.0, 0.0), v3(0.0, 0.0, -1.0)),
+        0.0, 0.0, 1.0,
+    )
+    assert close3(
+        find_intersection(v3(1.0, 2.0, 3.0), v3(0.2, -0.4, 0.5), v3(4.0, 0.0, 1.0), v3(-0.3, 0.1, 0.8)),
+        1.9566003616636527, 0.086799276672694603, 5.3915009041591322,
+    )
+    assert close3(
+        find_intersection(math.DVec3.ZERO, math.DVec3.ZERO, v3(1.0, 1.0, 0.0), math.DVec3.X),
+        0.0, 0.0, 0.0,
+    )
+    assert close3(
+        find_intersection(math.DVec3.ZERO, math.DVec3.X, v3(0.0, 1.0, 0.0), v3(1.0, 1e-8, 0.0)),
+        0.0, 0.0, 0.0,
+    )
+    let rows = find_intersections(
+        [math.DVec3.ZERO, math.DVec3.X],
+        [math.DVec3.X, math.DVec3.Y],
+        [v3(0.0, 1.0, 0.0), v3(0.0, 1.0, 0.0)],
+        [v3(0.0, -1.0, 0.0), math.DVec3.X],
+    )?
+    assert close3(rows[0], 0.0, 0.0, 0.0)
+    assert close3(rows[1], 1.0, 1.0, 0.0)
+    assert (try find_intersections([math.DVec3.X], [], [], [])) is .Err(.Length)
+}
+
+test "segment path intersection and closest point match python" {
+    let path = [v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0), v3(1.0, 1.0, 0.0), v3(0.0, 1.0, 5.0)]
+    assert line_intersects_path(v3(0.2, -0.2, 0.0), v3(0.2, 0.2, 0.0), path)
+    assert line_intersects_path(v3(0.2, 0.2, 0.0), v3(0.2, 1.2, 0.0), path)
+    assert !line_intersects_path(v3(2.0, 2.0, 0.0), v3(3.0, 3.0, 0.0), path)
+    assert !line_intersects_path(v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0), path)
+    assert line_intersects_path(v3(0.5, -1.0, 9.0), v3(0.5, 2.0, -4.0), path)
+    assert !line_intersects_path(v3(0.0, 0.5, 0.0), v3(1.0, 0.5, 0.0), path)
+    assert !line_intersects_path(math.DVec3.ZERO, math.DVec3.X, [])
+    assert !line_intersects_path(math.DVec3.ZERO, math.DVec3.X, [math.DVec3.X])
+    assert close3(
+        get_closest_point_on_line(math.DVec3.ZERO, v3(2.0, 0.0, 0.0), v3(1.0, 1.0, 0.0)),
+        1.0, 0.0, 0.0,
+    )
+    assert close3(
+        get_closest_point_on_line(math.DVec3.ZERO, v3(2.0, 0.0, 0.0), v3(-1.0, 1.0, 0.0)),
+        0.0, 0.0, 0.0,
+    )
+    assert close3(
+        get_closest_point_on_line(math.DVec3.ZERO, v3(2.0, 0.0, 0.0), v3(3.0, 1.0, 0.0)),
+        2.0, 0.0, 0.0,
+    )
+    assert close3(
+        get_closest_point_on_line(math.DVec3.ZERO, v3(2.0, 2.0, 0.0), v3(0.0, 2.0, 0.0)),
+        1.0, 1.0, 0.0,
+    )
+    let degenerate = get_closest_point_on_line(v3(1.0, 1.0, 1.0), v3(1.0, 1.0, 1.0), v3(4.0, 5.0, 6.0))
+    assert std.f64.is_nan(degenerate.x)
+    assert std.f64.is_nan(degenerate.y)
+    assert std.f64.is_nan(degenerate.z)
+}
+
+test "boxes are disjoint matches python" {
+    assert boxes_are_disjoint([v3(0.0, 0.0, 0.0)], [v3(1.0, 1.0, 1.0)])?
+    assert boxes_are_disjoint(
+        [v3(0.0, 0.0, 0.0), v3(2.0, 0.0, 0.0)],
+        [v3(1.0, 1.0, 1.0), v3(3.0, 1.0, 1.0)],
+    )?
+    assert !boxes_are_disjoint(
+        [v3(0.0, 0.0, 0.0), v3(0.5, 0.5, 0.5)],
+        [v3(1.0, 1.0, 1.0), v3(1.5, 1.5, 1.5)],
+    )?
+    assert boxes_are_disjoint(
+        [v3(0.0, 0.0, 0.0), v3(1.0, 0.0, 0.0)],
+        [v3(1.0, 1.0, 1.0), v3(2.0, 1.0, 1.0)],
+    )?
+    assert boxes_are_disjoint(
+        [v3(0.0, 0.0, 0.0), v3(0.2, 2.0, 0.0), v3(0.4, 4.0, 0.0)],
+        [v3(1.0, 0.5, 1.0), v3(1.2, 2.5, 1.0), v3(1.4, 4.5, 1.0)],
+    )?
+    assert !boxes_are_disjoint(
+        [math.DVec3.ZERO, math.DVec3.ZERO],
+        [v3(0.0, 1.0, 1.0), v3(1.0, 0.0, 1.0)],
+    )?
+    assert !boxes_are_disjoint(
+        [math.DVec3.ZERO, v3(1e-8, 0.0, 0.0)],
+        [v3(1e-9, 1.0, 1.0), v3(1.0, 1.0, 1.0)],
+    )?
+    assert boxes_are_disjoint([], [])?
+    assert (try boxes_are_disjoint([math.DVec3.ZERO, math.DVec3.X], [math.DVec3.X])) is .Err(.Length)
+}
+
+test "winding number matches python" {
+    let square = [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(-1.0, 0.0, 0.0), v3(0.0, -1.0, 0.0)]
+    assert close(get_winding_number(square), 1.0)
+    assert close(get_winding_number([square[3], square[2], square[1], square[0]]), -1.0)
+    assert close(get_winding_number([v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(-1.0, -1.0, 0.0)]), 1.0)
+    assert close(get_winding_number([v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0)]), 0.0)
+    assert close(get_winding_number([math.DVec3.X]), 0.0)
+    assert close(get_winding_number([]), 0.0)
+    assert close(get_winding_number([math.DVec3.ZERO, math.DVec3.X, math.DVec3.Y]), 0.0)
+    assert close(
+        get_winding_number([v3(1.0, 0.2, 0.0), v3(0.2, 1.0, 3.0), v3(-0.7, 0.4, 1.0), v3(-0.2, -0.8, 0.0)]),
+        1.0000000000000002,
+    )
+}
+
+namespace manim
+
+test "space ops is published at manim.math" {
+    let got = manim.math.cross(math.DVec3.X, math.DVec3.Y)
+    assert got.z == 1.0
+    assert (try manim.math.line_intersection(
+        math.DVec3.ZERO,
+        math.DVec3.X,
+        math.DVec3.Y,
+        math.DVec3.new(1.0, 1.0, 0.0),
+    )) is .Err(.NoIntersection)
+}
