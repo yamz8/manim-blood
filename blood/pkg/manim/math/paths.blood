@@ -1,0 +1,190 @@
+namespace manim.math
+
+/// Origin. Python `ORIGIN`.
+pub const ORIGIN: math.DVec3 = math.DVec3.ZERO
+
+/// Unit +Y. Python `UP`. Alias of `math.DVec3.Y`, kept because it is the scene vocabulary.
+pub const UP: math.DVec3 = math.DVec3.Y
+
+/// Unit -Y. Python `DOWN`.
+pub const DOWN: math.DVec3 = math.DVec3.NEG_Y
+
+/// Unit +X. Python `RIGHT`.
+pub const RIGHT: math.DVec3 = math.DVec3.X
+
+/// Unit -X. Python `LEFT`.
+pub const LEFT: math.DVec3 = math.DVec3.NEG_X
+
+/// Unit +Z, out of the screen. Python `OUT`.
+pub const OUT: math.DVec3 = math.DVec3.Z
+
+/// Unit -Z, into the screen. Python `IN`.
+pub const IN: math.DVec3 = math.DVec3.NEG_Z
+
+/// Python `X_AXIS`, the same vector as `RIGHT`.
+pub const X_AXIS: math.DVec3 = math.DVec3.X
+
+/// Python `Y_AXIS`, the same vector as `UP`.
+pub const Y_AXIS: math.DVec3 = math.DVec3.Y
+
+/// Python `Z_AXIS`, the same vector as `OUT`.
+pub const Z_AXIS: math.DVec3 = math.DVec3.Z
+
+/// Up and left. Python `UL`.
+pub const UL: math.DVec3 = math.DVec3 { x: -1.0, y: 1.0, z: 0.0 }
+
+/// Up and right. Python `UR`.
+pub const UR: math.DVec3 = math.DVec3 { x: 1.0, y: 1.0, z: 0.0 }
+
+/// Down and left. Python `DL`.
+pub const DL: math.DVec3 = math.DVec3 { x: -1.0, y: -1.0, z: 0.0 }
+
+/// Down and right. Python `DR`.
+pub const DR: math.DVec3 = math.DVec3 { x: 1.0, y: -1.0, z: 0.0 }
+
+/// Pi. Python `PI`, the same value as `std.f64.PI`.
+pub const PI: f64 = std.f64.PI
+
+/// Two pi. Python `TAU`.
+pub const TAU: f64 = std.f64.TAU
+
+/// One degree in radians, `TAU / 360`. Python `DEG`.
+pub const DEG: f64 = std.f64.TAU / 360.0
+
+/// Python `DEGREES`, the same value as `DEG`.
+pub const DEGREES: f64 = std.f64.TAU / 360.0
+
+/// One radian, for reading next to `30 * DEG`. Python `RADIANS`.
+pub const RADIANS: f64 = 1.0
+
+/// Abs angle below this is drawn straight. Python `STRAIGHT_PATH_THRESHOLD`.
+pub const STRAIGHT_PATH_THRESHOLD: f64 = 0.01
+
+/// Linear point interpolation. Python `straight_path` on one point.
+///
+/// `(1 - alpha) * start + alpha * end`, not `math.DVec3.lerp`, so the rounding
+/// matches the Python expression.
+pub fn straight_path(start: math.DVec3, end: math.DVec3, alpha: f64) -> math.DVec3 {
+    lerp_point(start, end, alpha)
+}
+
+/// `straight_path` on paired points. Extra points on the longer side are dropped.
+pub fn straight_path_points(starts: [math.DVec3], ends: [math.DVec3], alpha: f64) -> Vec<math.DVec3> {
+    let out: Vec<math.DVec3> = []
+    let n = if starts.len() < ends.len() { starts.len() } else { ends.len() }
+    for i in 0..n {
+        out.push(straight_path(starts[i], ends[i], alpha))
+    }
+    out
+}
+
+/// Move one point along an arc of `arc_angle` radians about `OUT`.
+///
+/// Python `path_along_arc(arc_angle)` then called on one point. An angle whose
+/// absolute value is below `STRAIGHT_PATH_THRESHOLD` is `straight_path`. A stored
+/// path cannot capture the angle, so the angle is an argument. A different axis
+/// is `path_along_arc_axis`.
+pub fn path_along_arc(start: math.DVec3, end: math.DVec3, alpha: f64, arc_angle: f64) -> math.DVec3 {
+    path_along_arc_axis(start, end, alpha, arc_angle, OUT)
+}
+
+/// `path_along_arc` about `axis`. A zero axis is replaced with `OUT`.
+///
+/// Python `path_along_arc(arc_angle, axis)`.
+pub fn path_along_arc_axis(start: math.DVec3, end: math.DVec3, alpha: f64, arc_angle: f64, axis: math.DVec3) -> math.DVec3 {
+    if std.f64.abs(arc_angle) < STRAIGHT_PATH_THRESHOLD {
+        return straight_path(start, end, alpha)
+    }
+    arc_point(start, end, alpha, arc_angle, axis)
+}
+
+/// Clockwise half-turn about `OUT`. Python `clockwise_path`, angle `-pi`.
+pub fn clockwise_path(start: math.DVec3, end: math.DVec3, alpha: f64) -> math.DVec3 {
+    path_along_arc(start, end, alpha, -std.f64.PI)
+}
+
+/// Counterclockwise half-turn about `OUT`. Python `counterclockwise_path`, angle `pi`.
+pub fn counterclockwise_path(start: math.DVec3, end: math.DVec3, alpha: f64) -> math.DVec3 {
+    path_along_arc(start, end, alpha, std.f64.PI)
+}
+
+/// Arc each point by its own angle, or by a linspace when the counts differ.
+///
+/// Python `path_along_arc` when `arc_angle` is a pair or an array. Matching
+/// lengths use those angles. Any other non-empty angle list is
+/// `linspace(first, last, point_count)`. An absolute angle below
+/// `STRAIGHT_PATH_THRESHOLD` is replaced with `+STRAIGHT_PATH_THRESHOLD`, not
+/// with a straight path and not with the negative threshold.
+pub fn path_along_arc_points(starts: [math.DVec3], ends: [math.DVec3], alpha: f64, angles: [f64], axis: math.DVec3) -> Vec<math.DVec3> {
+    let out: Vec<math.DVec3> = []
+    let n = if starts.len() < ends.len() { starts.len() } else { ends.len() }
+    if n == 0 || angles.len() == 0 { return out }
+    for i in 0..n {
+        let raw = if angles.len() == n {
+            angles[i]
+        } else {
+            linspace_at(angles[0], angles[angles.len() - 1], n, i)
+        }
+        let theta = if std.f64.abs(raw) < STRAIGHT_PATH_THRESHOLD { STRAIGHT_PATH_THRESHOLD } else { raw }
+        out.push(arc_point(starts[i], ends[i], alpha, theta, axis))
+    }
+    out
+}
+
+priv fn arc_point(start: math.DVec3, end: math.DVec3, alpha: f64, theta: f64, axis: math.DVec3) -> math.DVec3 {
+    let unit = unit_or_out(axis)
+    let start_to_end = end.sub(start)
+    let half = start_to_end.scale(0.5)
+    let adjustments = div_num(unit.cross(half), std.f64.tan(theta / 2.0))
+    let center = start.add(half).add(adjustments)
+    let c_to_start = start.sub(center)
+    let c_to_perp = unit.cross(c_to_start)
+    let ang = alpha * theta
+    center.add(c_to_start.scale(std.f64.cos(ang))).add(c_to_perp.scale(std.f64.sin(ang)))
+}
+
+priv fn lerp_point(start: math.DVec3, end: math.DVec3, alpha: f64) -> math.DVec3 {
+    math.DVec3 {
+        x: (1.0 - alpha) * start.x + alpha * end.x
+        y: (1.0 - alpha) * start.y + alpha * end.y
+        z: (1.0 - alpha) * start.z + alpha * end.z
+    }
+}
+
+/// Python `get_norm`: square, add, then square root. Not a scaled hypot.
+priv fn norm(v: math.DVec3) -> f64 {
+    std.f64.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+}
+
+priv fn unit_or_out(axis: math.DVec3) -> math.DVec3 {
+    let n = norm(axis)
+    if n == 0.0 {
+        OUT
+    } else {
+        math.DVec3 { x: axis.x / n, y: axis.y / n, z: axis.z / n }
+    }
+}
+
+/// Component divide, with numpy `nan_to_num` on each result.
+///
+/// A zero denominator is `±f64.MAX` by the sign of the numerator, and `0 / 0` is 0.
+priv fn div_num(v: math.DVec3, denom: f64) -> math.DVec3 {
+    math.DVec3 {
+        x: finite_div(v.x, denom)
+        y: finite_div(v.y, denom)
+        z: finite_div(v.z, denom)
+    }
+}
+
+priv fn finite_div(numer: f64, denom: f64) -> f64 {
+    if denom == 0.0 || !std.f64.is_finite(denom) {
+        if numer == 0.0 || std.f64.is_nan(numer) { return 0.0 }
+        if numer > 0.0 { return std.f64.MAX }
+        return -std.f64.MAX
+    }
+    let q = numer / denom
+    if std.f64.is_nan(q) { return 0.0 }
+    if q == std.f64.INFINITY { return std.f64.MAX }
+    if q == std.f64.NEG_INFINITY { return -std.f64.MAX }
+    q
+}

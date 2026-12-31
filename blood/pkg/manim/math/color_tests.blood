@@ -1,0 +1,128 @@
+namespace manim.math
+
+priv fn color_close(a: f64, b: f64) -> bool {
+    std.f64.abs(a - b) <= 1.0e-9
+}
+
+priv fn close_rgb(c: Rgb, r: f64, g: f64, b: f64) -> bool {
+    color_close(c.r, r) && color_close(c.g, g) && color_close(c.b, b)
+}
+
+priv fn blue() -> Rgb { rgb_from_bytes(0x58, 0xc4, 0xdd) }
+
+priv fn red() -> Rgb { rgb_from_bytes(0xfc, 0x62, 0x55) }
+
+priv fn green() -> Rgb { rgb_from_bytes(0x83, 0xc1, 0x67) }
+
+priv fn yellow() -> Rgb { rgb_from_bytes(0xff, 0xff, 0x00) }
+
+test "named colors are f32 of byte over 255" {
+    assert BLUE == BLUE_C
+    assert RED == RED_C
+    assert GREEN == GREEN_C
+    assert GREY == GREY_C
+    assert DEFAULT_MOBJECT_COLOR == WHITE
+    assert DEFAULT_LIGHT_COLOR == GREY_B
+    assert DEFAULT_VMOBJECT_STROKE_COLOR == GREY_A
+    assert DEFAULT_VMOBJECT_FILL_COLOR == GREY_C
+    assert BLUE.r == blue().r.to_f32()
+    assert BLUE.g == blue().g.to_f32()
+    assert BLUE.b == blue().b.to_f32()
+    assert BLUE.a == 1.0
+    assert RED.r == red().r.to_f32()
+    assert BLACK.r == 0.0 && WHITE.r == 1.0
+    assert PURE_RED.g == 0.0 && PURE_BLUE.b == 1.0
+    assert manim_colors().len() == 57
+    assert manim_colors()[0] == BLUE_E
+    assert manim_colors()[56] == PURE_BLUE
+}
+
+test "hex conversion matches python colour" {
+    let .Some(parsed) = hex_to_rgb("#58C4DD") else { assert false; return }
+    assert parsed.r == blue().r && parsed.g == blue().g && parsed.b == blue().b
+    let .Some(lower) = hex_to_rgb("#58c4dd") else { assert false; return }
+    assert lower.r == parsed.r
+    let .Some(short) = hex_to_rgb("#abc") else { assert false; return }
+    assert short.r == rgb_from_bytes(0xaa, 0xbb, 0xcc).r
+    assert hex_to_rgb("58C4DD") is .None
+    assert hex_to_rgb("#abcd") is .None
+    assert rgb_to_hex(blue()) == "#58C4DD"
+    assert color_to_hex(blue()) == "#58C4DD"
+    assert rgb_to_hex(Rgb { r: 0.1, g: 0.2, b: 0.3 }) == "#19334C"
+    let .Some(n) = hex_to_int("#58C4DD") else { assert false; return }
+    assert n == 5817565
+    assert int_to_hex(5817565) == "#58C4DD"
+    assert int_to_hex(0x1000000) == "#1000000"
+    assert color_to_int_channel(blue().r) == 88
+    assert color_to_int_channel(blue().g) == 196
+    assert color_to_int_channel(blue().b) == 221
+    assert opacity_to_int(0.5) == 127
+    assert opacity_to_int(1.0) == 255
+}
+
+test "interpolation gradient and average match python" {
+    assert close_rgb(interpolate_color(blue(), red(), 0.0), 0.34509803921568627, 0.7686274509803922, 0.8666666666666667)
+    assert close_rgb(interpolate_color(blue(), red(), 0.3), 0.61347172602435041, 0.67665413821277776, 0.74773732761653078)
+    assert close_rgb(interpolate_color(blue(), red(), 1.0), 0.98823529411764699, 0.38431372549019571, 0.33333333333333337)
+    assert close_rgb(interpolate_color_by_hsl(blue(), red(), 0.3), 0.338067993930382, 0.9066378884225591, 0.48301479117422741)
+    assert close_rgb(average_color([blue(), red(), green()]), 0.67320515260642133, 0.66114204548344691, 0.58462947121080688)
+    assert close_rgb(invert_color(blue()), 0.65490196078431384, 0.23137254901960799, 0.13333333333333319)
+    assert color_to_hex(invert_color(blue())) == "#A73B22"
+    let grad = color_gradient([blue(), yellow(), red()], 5)
+    assert grad.len() == 5
+    assert close_rgb(grad[0], 0.34509803921568638, 0.7686274509803922, 0.8666666666666667)
+    assert close_rgb(grad[1], 0.74802829380662872, 0.89184868626931768, 0.61282587702834113)
+    assert close_rgb(grad[2], 1.0, 0.99999999999999978, 0.0)
+    assert close_rgb(grad[3], 0.99413505031755933, 0.75752790034432171, 0.23570226039551578)
+    assert close_rgb(grad[4], 0.98823529411764699, 0.38431372549019571, 0.33333333333333337)
+    let one = color_gradient([blue(), red()], 1)
+    assert one.len() == 1
+    assert close_rgb(one[0], 0.98823529411764699, 0.38431372549019571, 0.33333333333333337)
+    assert color_gradient([blue(), red()], 0).len() == 0
+    let hsl = color_gradient([blue(), red()], 4, true)
+    assert close_rgb(hsl[1], 0.33747209649236398, 0.91089391657953145, 0.42420867633506298)
+    assert close_rgb(hsl[2], 0.88063845137676311, 0.95141679239652488, 0.33355052786491313)
+    let repeated = color_gradient([blue()], 3)
+    assert repeated.len() == 3 && repeated[2].r == blue().r
+}
+
+test "colormaps match the dumped matplotlib tables" {
+    let .Some(v0) = colormap_sample("viridis", 0.0) else { assert false; return }
+    assert close_rgb(v0, 0.26700400000000002, 0.0048739999999999999, 0.32941500000000001)
+    let .Some(v25) = colormap_sample("viridis", 0.25) else { assert false; return }
+    assert close_rgb(v25, 0.229739, 0.32236100000000001, 0.54570600000000002)
+    let .Some(v50) = colormap_sample("viridis", 0.5) else { assert false; return }
+    assert close_rgb(v50, 0.12756799999999999, 0.56694900000000004, 0.55055600000000005)
+    let .Some(v1) = colormap_sample("viridis", 1.0) else { assert false; return }
+    assert close_rgb(v1, 0.99324800000000002, 0.90615699999999999, 0.14393600000000001)
+    let .Some(list) = colormap_list("viridis", 5) else { assert false; return }
+    assert close_rgb(list[1], 0.23022274999999998, 0.32129724999999998, 0.54548799999999997)
+    assert close_rgb(list[2], 0.1281485, 0.56510700000000003, 0.55089250000000001)
+    let .Some(m50) = colormap_sample("magma", 0.5) else { assert false; return }
+    assert close_rgb(m50, 0.716387, 0.21498200000000001, 0.47528999999999999)
+    let .Some(i50) = colormap_sample("inferno", 0.5) else { assert false; return }
+    assert close_rgb(i50, 0.73568299999999998, 0.21590599999999999, 0.33024500000000001)
+    let .Some(p50) = colormap_sample("plasma", 0.5) else { assert false; return }
+    assert close_rgb(p50, 0.79821600000000004, 0.28019699999999997, 0.46953800000000001)
+    let .Some(c50) = colormap_sample("cividis", 0.5) else { assert false; return }
+    assert close_rgb(c50, 0.48869699999999999, 0.48531800000000003, 0.47100799999999998)
+    let .Some(t50) = colormap_sample("turbo", 0.5) else { assert false; return }
+    assert close_rgb(t50, 0.64361999999999997, 0.98999000000000004, 0.23355999999999999)
+    let .Some(tw) = colormap_sample("twilight", 0.25) else { assert false; return }
+    assert close_rgb(tw, 0.38407269378943537, 0.46139018782416635, 0.73094665432902683)
+    let .Some(tws) = colormap_sample("twilight_shifted", 0.5) else { assert false; return }
+    assert close_rgb(tws, 0.88571155122845646, 0.85002186115856315, 0.88572538990087124)
+    let .Some(b0) = colormap_sample("3b1b_colormap", 0.0) else { assert false; return }
+    assert close_rgb(b0, 0.10980392156862745, 0.45882352941176469, 0.54117647058823526)
+    let .Some(b25) = colormap_sample("3b1b_colormap", 0.25) else { assert false; return }
+    assert close_rgb(b25, 0.41274509803921566, 0.68235294117647061, 0.43823529411764706)
+    let .Some(b1) = colormap_sample("3b1b_colormap", 1.0) else { assert false; return }
+    assert close_rgb(b1, 0.9882352941176471, 0.3843137254901961, 0.33333333333333331)
+    let .Some(blist) = colormap_list("3b1b_colormap", 5) else { assert false; return }
+    assert close_rgb(blist[3], 0.99705882352941178, 0.84607843137254901, 0.083333333333333329)
+    assert colormap_sample("no-such-map", 0.5) is .None
+    let .Some(rgba) = colormap_rgba("viridis", 0.0) else { assert false; return }
+    assert rgba.a == 1.0
+    let outside = colormap_sample("viridis", 1.1)
+    assert outside is .Some(end) && color_close(end.r, v1.r)
+}
