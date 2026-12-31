@@ -5,7 +5,7 @@ of progress; do not rely on conversation history.
 
 States: `todo`, `running` (with branch name), `review`, `merged`, `blocked` (with reason).
 
-Last updated: 2026-12-31. Phase: 0, four spikes running, two merged.
+Last updated: 2026-12-31. Phase: 0. SP-1, SP-3, SP-5 and WP-02 running. SP-2, SP-4, SP-6 merged.
 
 ## Owner decisions (PLAN.md section 7)
 
@@ -15,7 +15,7 @@ Last updated: 2026-12-31. Phase: 0, four spikes running, two merged.
 | 1 | Blood package name `manim` | recommended, not confirmed |
 | 2 | Renderer: wgpu-native through FFI, WGSL reused | recommended, not confirmed |
 | 3 | TeX through `math.tex`, no LaTeX | recommended, not confirmed |
-| 4 | Scene API: explicit `World` and `MobId` | recommended, not confirmed |
+| 4 | Scene API: explicit `World` and `MobId` | proceeding, amended by decision 001 after SP-2 |
 | 5 | Drop embed and InteractiveScene; watch and re-render | recommended, not confirmed |
 | 6 | Install the Python build in a uv venv for references | recommended, not confirmed |
 | 7 | Tier 5 order | recommended, not confirmed |
@@ -28,13 +28,13 @@ for the owner.
 | ID | State | Notes |
 |---|---|---|
 | SP-1 wgpu-native offscreen with unchanged fill and stroke shaders | running (`sp-1-wgpu`) | wgpu-native v29.0.1.1 unpacked to the user-local prefix in BLOOD_NOTES; go/no-go for decision 2 |
-| SP-2 arena prototype | running (`sp-2-arena`) | no prerequisites |
+| SP-2 arena prototype | merged | supervisor reran gates (10 passed). Arena holds. Decision 001: `duplicate` not `copy`, updater returns `Result`, `.animate` takes `(mut World, MobId)` |
 | SP-3 math.tex + text.font outlines | running (`sp-3-tex`) | Latin Modern Math 1.959 and its GUST licence are cached locally, not committed |
 | SP-4 ffmpeg pipe both ways | merged | supervisor reran `blood test` (4 passed), `blood check`, and `blood lint`. 1080p30 RGBA round trip: 90 frames, 746,496,000 decoded bytes, write 1879 ms. `write_all` drains captured pipes; `write_some` with an unread stdout stalls |
 | SP-5 Python reference runs here | running (`sp-5-python`) | uv venv is in scope; no system package install |
 | SP-6 hot reload | merged (`e39438c3`) | usable in-process: body edit keeps the hot-box index, layout change rejects it; WP-55 should hot-reload, not restart |
 | WP-01 fixtures and reference capture | todo | after SP-5 |
-| WP-02 scaffold and frozen interfaces | todo | after SP-2 |
+| WP-02 scaffold and frozen interfaces | running (`wp-02-scaffold`) | after SP-2 and decision 001. Todo bodies only; do not port behavior |
 | WP-03 contracts.md | todo | after SP-1 |
 
 ## Phases 1 to 6
@@ -47,3 +47,4 @@ All `todo`. Add a row here when a package is started.
 - 2026-12-31: phase 0 started. SP-1, SP-2, SP-4 and SP-6 running in worktrees. wgpu-native v29.0.1.1 and Latin Modern Math cached locally, not committed. No system packages installed.
 - 2026-12-31: SP-6 merged (`e39438c3`). Hot reload works in-process for a body edit; a layout change rejects the old handle. SP-3 and SP-5 started.
 - 2026-12-31: SP-4 merged (`92b9c435`). Supervisor reran the gates: 4 tests passed, 1080p30 round trip in 1879 ms write / 2790 ms finish.
+- 2026-12-31: SP-2 merged. Decision 001 amends sections 2.2 to 2.4 before WP-13. `duplicate`, `Result` updaters, inline `.animate`.

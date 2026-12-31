@@ -1,6 +1,6 @@
 # Porting manimgl to Blood: plan for delegated execution
 
-Status: draft, 2026-12-31. Nothing has been built yet.
+Status: draft, amended 2026-12-31 after SP-2. Sections 2.2 to 2.4 have a binding amendment in `docs/decisions/001-arena-after-sp2.md`. Quote that decision, not the sketches it replaces.
 Source: this repo at `fafa083a` (manimgl v1.7.2; 25,833 lines of Python, 1,415 lines of WGSL in 22 files).
 Target: Blood 0.0.28 (pre-alpha, no back-compat before 1.0).
 
@@ -89,6 +89,8 @@ has no implicit sharing and no inheritance. So:
   bottom of the class tree.
 - All of `mobject.py`'s 257 methods become `World` methods taking a `MobId`:
   `w.shift(id, v)`, `w.next_to(id, other, .Right)`, `w.set_color(id, BLUE)`.
+  Every method that takes a `MobId` fails `{ Error }`. The copy operation is `w.duplicate(id)`,
+  not `copy`: Blood reserves `copy` and `clone` as method names (`reserved_copy`, SP-2).
 
 ### 2.3 Classes become constructor functions and typed handles
 
@@ -98,8 +100,10 @@ has no implicit sharing and no inheritance. So:
   options struct; shared style lives in an embedded `Style` struct.
 - A class with named parts or extra state is a `Copy` struct of handles and numbers:
   `Axes { id, x_axis: NumberLine, y_axis: NumberLine, ... }`, with methods such as
-  `axes.c2p(w, x, y)`. State that must survive `copy` or `become` is stored on the `Mob` in a
-  small typed `extra` enum, not in the handle struct.
+  `axes.c2p(w, x, y)`. State that must survive `duplicate` or `become` is stored on the `Mob` in a
+  small typed `extra` enum, not in the handle struct. `duplicate` remaps ids inside that `extra`
+  with the same family-index walk it uses for updater args. A handle struct the caller kept is
+  stale across `duplicate` unless the caller remaps it.
 - Template-method constructors (`init_points`, `init_colors`) become plain helper calls inside
   the constructor function, in the order the Python runs them.
 - Operators: `+` and `*` on mobjects become `w.group([a, b])` and `w.replicate(id, n)`.
@@ -112,12 +116,19 @@ are stored, so:
 
 - `Updater` is an enum of declarative built-ins (`NextTo`, `MoveTo`, `MatchX`, `FollowPath`,
   `SetValueFrom`, `Rotate { rate }`, ...) plus
-  `Custom { f: fn(mut World, MobId, Args, f64), args: Args }`, where `Args` is a small plain
-  struct of `MobId`s and `f64`s the user fills in. This covers `add_updater`, `.always`,
-  `.f_always` and `always_redraw` (a `Custom` that rebuilds the mobject's records).
-- `.animate` is a call with an inline closure, which may capture:
-  `w.animate(id) { mut t => t.shift(UP); t.set_color(RED) }`. It copies the mobject, runs the
-  closure on the copy, and returns a `Transform` to it. `ApplyMethod` is the same thing.
+  `Custom { f: fn(mut World, MobId, Args, f64) -> Result<(), Error>, args: Args }`.
+  A stored `fn` cannot `fail` or capture (`second_class_closure`). Returning `Result` is how a
+  stale id surfaces; `World.update` fails if any updater returns `Err`. Do not swallow `Err`.
+  Each built-in carries its own plain arg struct. Do not freeze one four-field `Args`: slot 0 is
+  a live mob, so unused ids are `Option<MobId>`, never a zero handle. This covers `add_updater`,
+  `.always`, `.f_always` and `always_redraw` (a `Custom` that rebuilds the mobject's records).
+- `.animate` is a call with an inline closure, which may capture and may fail, because it is not
+  stored. A field cannot be `mut`, so the closure takes `World`, it does not live on a builder:
+
+  `w.animate(id) { mut w, id => w.shift(id, UP)?; w.set_color(id, RED)? }`.
+
+  It duplicates the mobject, runs the closure on the copy, and returns a `Transform` to it.
+  `ApplyMethod` is the same thing. There is no `t.shift(UP)`.
 - Rate functions, path functions and homotopies are enums with a `Custom(fn(f64) -> f64)` case.
 
 ### 2.5 Animations
@@ -282,6 +293,9 @@ against real signatures:
 - `anim`: `Anim`, `Header`, `Rate`, `PathFn`
 - `render`: `service Draw`, `Frame`, `Target`
 - `scene`: `Scene`, `Options`, and `manim.run`
+
+WP-02 freezes `duplicate`, not `copy`, and the `Result`-returning updater from decision 001.
+Adding an `Anim` or `Updater` variant later is a supervisor change, not a silent edit.
 
 Changes to a frozen interface go through the supervisor and are announced to every running agent.
 
@@ -490,7 +504,7 @@ WP-25 → M1. Everything in phases 3 to 5 fans out from WP-14 and WP-23.
 |---|---|---|
 | Blood changes under us (pre-alpha) | a toolchain update breaks the build | pin the toolchain version in the workspace; upgrade only between milestones with `blood rewrite` |
 | wgpu-native FFI harder than expected | SP-1 takes more than a day of agent time | fall back to reading frames through a thin C renderer shim with a narrow C API, still using the WGSL |
-| The arena API is too heavy to write scenes in | SP-2 or the first example port reads badly | adjust section 2.2 to 2.4 before WP-13, since every later package inherits it |
+| The arena API is too heavy to write scenes in | SP-2 or the first example port reads badly | SP-2: the arena holds. Decision 001 adjusted 2.2 to 2.4 before WP-13. Revisit only if an example port still reads badly |
 | `math.tex` coverage gaps | SP-3 command list | port fewer Tex features, or add the optional LaTeX subprocess package earlier |
 | No complex text shaping | non-Latin text renders wrongly | bind HarfBuzz through FFI as a later package |
 | Pixel parity unreachable across drivers | WP-01 noise measurement is large | rely on data fixtures and draw tapes; use frames as a smoke check |
