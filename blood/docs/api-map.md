@@ -104,5 +104,54 @@ WP-02 freeze. Paths are what `blood map` printed after `blood check`. "frozen" m
 | `--pix_fmt` | `manim.scene.Options.pix_fmt` | frozen | Default `yuv420p`. |
 | `-o` | `manim.scene.Options.open` | frozen | Open the file when done. Not an output path. |
 | new | `manim.scene.Registered` | frozen | `name` plus the stored `Result` function. |
+| new | `manim.math.Error` | ported | Local to this layer. Not a `manim.Error` variant. |
+| new | `manim.math.Error.NoIntersection` | ported | `line_intersection` denominator is exactly zero. Python raises. |
+| new | `manim.math.Error.ZeroQuat` | ported | SciPy rejects a zero quaternion. `DQuat.to_mat3` would return identity. |
+| new | `manim.math.Error.Length` | ported | Batch slices differ. |
+| new | `manim.math.Error.Axis` | ported | `normalize_along_axis` asked for an axis other than the last. |
+| `cross` | `manim.math.cross` | ported | One pair of `DVec3`. Batches are `cross_many`. No NumPy broadcast. |
+| `cross` batch | `manim.math.cross_many` | ported | Equal lengths. Fails `Length`. Empty is empty. |
+| `cross2d` | `manim.math.cross2d` | ported | `a.x * b.y - a.y * b.x`. |
+| `cross2d` batch | `manim.math.cross2d_many` | ported | Equal lengths. Fails `Length`. |
+| `get_norm` | `manim.math.get_norm` | ported | `DVec3.length`. A component list is `norm_of`. |
+| `get_norm` | `manim.math.norm_of` | ported | Sum of squares, including 2d and 4d. Matches Python overflow. |
+| `get_dist` | `manim.math.get_dist` | ported | Two `DVec3`. |
+| `normalize` | `manim.math.normalize` | ported | `fall_back` optional. Absent means zero. `norm > 0`, so NaN uses the fallback. |
+| `normalize` | `manim.math.normalize_components` | ported | n-d, no fallback. Zeros when the length is not positive. |
+| `poly_line_length` | `manim.math.poly_line_length` | ported | Fewer than two points is `0`. |
+| `quaternion_mult` | `manim.math.quaternion_mult` | ported | Slice, not varargs. Empty is `(0, 0, 0, 1)`. Scalar last. |
+| `quaternion_from_angle_axis` | `manim.math.quaternion_from_angle_axis` | ported | `DQuat.from_axis_angle`. A zero axis is the identity. |
+| `angle_axis_from_quaternion` | `manim.math.angle_axis_from_quaternion` | ported | `(angle, axis)`. Identity axis is NaN, matching the Python divide. Zero quat fails `ZeroQuat`. |
+| `quaternion_conjugate` | `manim.math.quaternion_conjugate` | ported | Negates xyz. Does not normalize. |
+| `rotate_vector` | `manim.math.rotate_vector` | ported | One `DVec3`. `axis` defaults to `+Z` (`OUT`). `R @ v`. |
+| `rotate_vector` batch | `manim.math.rotate_vectors` | ported | `(n, 3)`. |
+| `rotate_vector` 2d | `manim.math.rotate_vector_2d` | ported | Also Python `rotate_vector_2d`. Counter-clockwise. |
+| `rotate_vector` 2d batch | `manim.math.rotate_vectors_2d` | ported | `(n, 2)`. |
+| `rotation_matrix_transpose_from_quaternion` | `manim.math.rotation_matrix_transpose_from_quaternion` | ported | SciPy `as_matrix()`, despite the name. Fails `ZeroQuat`. |
+| `rotation_matrix_from_quaternion` | `manim.math.rotation_matrix_from_quaternion` | ported | Transpose of `as_matrix()`. Fails `ZeroQuat`. |
+| `rotation_matrix` | `manim.math.rotation_matrix` | ported | `DMat3.from_axis_angle`. `x_axis` is the first NumPy column. Zero axis is identity. |
+| `rotation_matrix_transpose` | `manim.math.rotation_matrix_transpose` | ported | Right-multiply a row of points by this. Same rotation as `rotation_matrix(...).mul_vec3`. |
+| `rotation_about_z` | `manim.math.rotation_about_z` | ported | `DMat3.from_rotation_z`. Finite angles match. A non-finite angle is identity; Python fills the xy entries with NaN. |
+| `rotation_between_vectors` | `manim.math.rotation_between_vectors` | ported | Absolute tolerance `1e-8`. Antiparallel axis is `v1 × RIGHT`, then `v1 × UP`. |
+| `z_to_vector` | `manim.math.z_to_vector` | ported | `rotation_between_vectors(+Z, vector)`. |
+| `angle_of_vector` | `manim.math.angle_of_vector` | ported | `atan2(y, x)`. `atan2(0, 0)` is `0`. |
+| `angle_between_vectors` | `manim.math.angle_between_vectors` | ported | `[0, pi]`. A zero vector yields `0`. Cosine clipped to `[-1, 1]`. |
+| `project_along_vector` | `manim.math.project_along_vector` | ported | Does not normalize. `point - (point · v) v`. |
+| `normalize_along_axis` | `manim.math.normalize_along_axis` | ported | Last axis only (`1` or `-1`), which is the call site. A zero row stays zero. Other axes fail `Axis`. |
+| `get_unit_normal` | `manim.math.get_unit_normal` | ported | `tol` defaults to `1e-6`. Aligned fallback is `-Y` (`DOWN`). |
+| `thick_diagonal` | `manim.math.thick_diagonal` | ported | `thickness` defaults to `2`. Non-positive is all zeros. `dim` is `u64`. |
+| `compass_directions` | `manim.math.compass_directions` | ported | `n` defaults to `4`, `start` to `+X` (`RIGHT`). Rotated about `+Z`. |
+| `complex_to_R3` | `manim.math.complex_to_r3` | ported | Complex value is `DVec2` `(real, imag)`. |
+| `R3_to_complex` | `manim.math.r3_to_complex` | ported | Drops `z`. |
+| `complex_func_to_R3_func` | `manim.math.apply_complex_func` | ported | Applied here. A returned closure cannot capture. Drops `z`. `apply_complex_function` on a mobject keeps `z` and does not call this. |
+| `center_of_mass` | `manim.math.center_of_mass` | ported | Empty slice is a NaN vector. Python's empty list is a scalar NaN. |
+| `midpoint` | `manim.math.midpoint` | ported | Mean of two points. |
+| `line_intersection` | `manim.math.line_intersection` | ported | Four vectors, not two pairs. Fails `NoIntersection` on an exact zero denominator. Result `z` is `0`. |
+| `find_intersection` | `manim.math.find_intersection` | ported | Scalar. `threshold` defaults to `1e-5`. Any nonzero `z` selects the 3d formula. Parallel returns `p0`. |
+| `find_intersection` batch | `manim.math.find_intersections` | ported | One nonzero `z` in the batch selects the 3d formula for every row. |
+| `line_intersects_path` | `manim.math.line_intersects_path` | ported | Strict crossing of the xy projection. Endpoints and collinear overlaps are not hits. |
+| `get_closest_point_on_line` | `manim.math.get_closest_point_on_line` | ported | Clamped to the segment. `a == b` is NaN. |
+| `boxes_are_disjoint` | `manim.math.boxes_are_disjoint` | ported | Face contact counts as apart. Flat boxes are inflated. Fails `Length` when the slices differ and there are two or more mins. |
+| `get_winding_number` | `manim.math.get_winding_number` | ported | Closes the loop. Step wrapped with `rem_euclid`, matching Python `%`. |
 
 `Mob` fields are private, so they are not separate public items. The frozen set is `kind`, `records: Vec<f32>`, `uniforms: Vec<f32>`, `children`, `parents`, `updaters`, `z_index: i32`, `depth_test`, `version: u64`, a cached box, a cached family, and `extra`. Do not change `uniforms` to `Vec<u8>` without the supervisor. WP-03 names the byte layout.

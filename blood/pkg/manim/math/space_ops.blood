@@ -1,0 +1,696 @@
+/// Geometry helpers ported from `manimlib/utils/space_ops.py`.
+///
+/// Vectors are `math.DVec*` and computation stays in `f64`. Quaternions are
+/// `math.DQuat` in SciPy's scalar-last `(x, y, z, w)` layout. A rotation matrix
+/// is a `math.DMat3`: `x_axis` is the first column of the NumPy matrix.
+/// `DMat3.mul_vec3` applies that matrix on the left. Python right-multiplies a
+/// row of points by `rotation_matrix_transpose`, which is the same rotation as
+/// `rotation_matrix(...).mul_vec3`.
+///
+/// This file does not convert Euler angles. `math.EulerRot` has no `zxz`
+/// sequence; camera orientation is a later package. It does not know about
+/// mobjects, shaders, or `World`.
+namespace manim.math
+
+/// Failure from a space operation.
+///
+/// Python raises `Exception` or `ValueError` for the same cases. Parallel rays
+/// in `find_intersection` are not a failure: the denominator becomes infinity
+/// and the ratio becomes zero, as in NumPy.
+@derive(Copy, Eq, Show)
+pub enum Error {
+    /// `line_intersection` on parallel or coincident lines.
+    NoIntersection
+    /// Quaternion length is zero. SciPy `Rotation.from_quat` rejects it.
+    ZeroQuat
+    /// Batch arguments do not have the same length.
+    Length
+    /// `normalize_along_axis` was asked for an axis other than the last.
+    ///
+    /// The only caller passes `1`. NumPy's implementation does not broadcast a
+    /// non-final axis against an `(n, 3)` array unless `n == 3`.
+    Axis
+}
+
+/// Optional fallback for `normalize`. Python's `fall_back`.
+@derive(Copy)
+pub struct NormalizeOptions {
+    /// Returned when the length is not positive. Absent means a zero vector.
+    pub fall_back: Option<math.DVec3> = .None
+}
+
+/// Optional axis for `rotate_vector`. Python defaults to `OUT`, which is `+Z`.
+@derive(Copy)
+pub struct RotateOptions {
+    /// Axis of rotation. Not required to be a unit vector.
+    pub axis: math.DVec3 = math.DVec3.Z
+}
+
+/// Optional tolerance for `get_unit_normal`.
+@derive(Copy)
+pub struct UnitNormalOptions {
+    /// Cross-product length below which the vectors are treated as aligned.
+    pub tol: f64 = 1e-6
+}
+
+/// Optional denominator cutoff for `find_intersection`.
+@derive(Copy)
+pub struct IntersectionOptions {
+    /// `|denom|` below this becomes infinity, so the ratio becomes zero.
+    pub threshold: f64 = 1e-5
+}
+
+/// Optional count and start for `compass_directions`.
+@derive(Copy)
+pub struct CompassOptions {
+    /// Number of directions. Zero yields an empty list.
+    pub n: u64 = 4
+    /// Vector that is rotated. Python's default is `RIGHT`.
+    pub start: math.DVec3 = math.DVec3.X
+}
+
+// Python `rotation_between_vectors` uses this absolute tolerance on lengths.
+priv const BETWEEN_ATOL: f64 = 1e-8
+
+// Python `boxes_are_disjoint` inflates a flat box by this fraction of the spread.
+priv const BOX_THICKNESS_SCALE: f64 = 1e-6
+
+priv fn as_quat(q: math.DVec4) -> math.DQuat {
+    math.DQuat.from_xyzw(q.x, q.y, q.z, q.w)
+}
+
+priv fn as_vec4(q: math.DQuat) -> math.DVec4 {
+    math.DVec4.new(q.x, q.y, q.z, q.w)
+}
+
+/// Python `clip`. A NaN is unchanged, unlike a clamp that may rewrite it.
+priv fn clip(a: f64, lo: f64, hi: f64) -> f64 {
+    if a < lo { lo } else if a > hi { hi } else { a }
+}
+
+priv fn coord(v: math.DVec3, axis: u64) -> f64 {
+    if axis == 0 { v.x } else if axis == 1 { v.y } else { v.z }
+}
+
+/// Python `cross` on one pair of 3-vectors.
+///
+/// A batch of pairs is `cross_many`. Broadcasting one vector against a batch
+/// is not ported.
+pub fn cross(v1: math.DVec3, v2: math.DVec3) -> math.DVec3 {
+    v1.cross(v2)
+}
+
+/// Python `cross` when both arguments have shape `(n, 3)`.
+///
+/// Lengths must match. An empty pair of batches is empty.
+pub fn cross_many(v1: [math.DVec3], v2: [math.DVec3]) -> Vec<math.DVec3> fails { Error } {
+    if v1.len() != v2.len() { fail .Length }
+    let out: Vec<math.DVec3> = []
+    for i in 0..v1.len() {
+        out.push(cross(v1[i], v2[i]))
+    }
+    out
+}
+
+/// Python `cross2d` on one pair. `a.x * b.y - a.y * b.x`.
+pub fn cross2d(a: math.DVec2, b: math.DVec2) -> f64 {
+    a.x * b.y - a.y * b.x
+}
+
+/// Python `cross2d` on two `(n, 2)` arrays.
+pub fn cross2d_many(a: [math.DVec2], b: [math.DVec2]) -> Vec<f64> fails { Error } {
+    if a.len() != b.len() { fail .Length }
+    let out: Vec<f64> = []
+    for i in 0..a.len() {
+        out.push(cross2d(a[i], b[i]))
+    }
+    out
+}
+
+/// Python `get_norm` on a 3-vector.
+///
+/// A 2-vector, a 4-vector, or a longer list is `norm_of`. That helper uses the
+/// same sum-of-squares formula as Python. `DVec3.length` scales before the
+/// square so a huge finite vector does not overflow; Python's sum can.
+pub fn get_norm(vect: math.DVec3) -> f64 {
+    vect.length()
+}
+
+/// Python `get_norm` on a list of components.
+pub fn norm_of(components: [f64]) -> f64 {
+    let sum = 0.0
+    for x in components {
+        sum += x * x
+    }
+    std.f64.sqrt(sum)
+}
+
+/// Python `get_dist` on two 3-vectors.
+pub fn get_dist(vect1: math.DVec3, vect2: math.DVec3) -> f64 {
+    get_norm(vect2.sub(vect1))
+}
+
+/// Python `normalize`.
+///
+/// A positive length is divided out. Otherwise `fall_back` is returned, or a
+/// zero vector when it is absent. A NaN length is not positive, matching
+/// `norm > 0`.
+pub fn normalize(vect: math.DVec3, options: NormalizeOptions = .{}) -> math.DVec3 {
+    let norm = get_norm(vect)
+    if norm > 0.0 {
+        vect.scale(1.0 / norm)
+    } else if options.fall_back is .Some(fall_back) {
+        fall_back
+    } else {
+        math.DVec3.ZERO
+    }
+}
+
+/// Python `normalize` on a list of components, without a fallback.
+///
+/// A non-positive length yields zeros of the same length. Pass the 3-vector
+/// `normalize` when a fallback is needed.
+pub fn normalize_components(components: [f64]) -> Vec<f64> {
+    let norm = norm_of(components)
+    let out: Vec<f64> = []
+    if norm > 0.0 {
+        for x in components {
+            out.push(x / norm)
+        }
+    } else {
+        for _ in components {
+            out.push(0.0)
+        }
+    }
+    out
+}
+
+/// Sum of the lengths between adjacent points. Python `poly_line_length`.
+///
+/// Fewer than two points is `0`, including an empty list.
+pub fn poly_line_length(points: [math.DVec3]) -> f64 {
+    if points.len() < 2 { return 0.0 }
+    let total = 0.0
+    for i in 0..(points.len() - 1) {
+        total += get_dist(points[i], points[i + 1])
+    }
+    total
+}
+
+/// Hamilton product of scalar-last quaternions. Python `quaternion_mult`.
+///
+/// An empty list is the identity `(0, 0, 0, 1)`. Inputs are not normalized.
+pub fn quaternion_mult(quats: [math.DVec4]) -> math.DVec4 {
+    if quats.len() == 0 {
+        return math.DVec4.new(0.0, 0.0, 0.0, 1.0)
+    }
+    let acc = as_quat(quats[0])
+    for i in 1..quats.len() {
+        acc = acc.mul(as_quat(quats[i]))
+    }
+    as_vec4(acc)
+}
+
+/// Python `quaternion_from_angle_axis`.
+///
+/// A zero axis becomes the identity, because Python normalizes it to zero and
+/// `Rotation.from_rotvec` of a zero vector is the identity. The axis need not
+/// be a unit vector.
+pub fn quaternion_from_angle_axis(angle: f64, axis: math.DVec3) -> math.DVec4 {
+    as_vec4(math.DQuat.from_axis_angle(axis, angle))
+}
+
+/// Python `angle_axis_from_quaternion`.
+///
+/// Returns `(angle, axis)` with `angle` in `[0, pi]`. The identity quaternion,
+/// including `(0, 0, 0, -1)`, makes Python divide a zero rotvec and yields a
+/// NaN axis with angle `0`. A zero quaternion fails `ZeroQuat`; SciPy raises,
+/// while `DQuat.to_axis_angle` would return `(+X, 0)`.
+pub fn angle_axis_from_quaternion(quat: math.DVec4) -> (f64, math.DVec3) fails { Error } {
+    let q = as_quat(quat)
+    if q.length() == 0.0 { fail .ZeroQuat }
+    let (axis, angle) = q.to_axis_angle()
+    if angle == 0.0 {
+        return (0.0, math.DVec3.new(std.f64.NAN, std.f64.NAN, std.f64.NAN))
+    }
+    (angle, axis)
+}
+
+/// Negate the vector part. Python `quaternion_conjugate`.
+pub fn quaternion_conjugate(quaternion: math.DVec4) -> math.DVec4 {
+    as_vec4(as_quat(quaternion).conjugate())
+}
+
+/// Python `rotate_vector` on one 3-vector.
+///
+/// The default axis is `OUT` (`+Z`). A 2-vector uses `rotate_vector_2d`. A
+/// batch uses `rotate_vectors`. The rotation is `R @ v`, which is what Python
+/// computes with `np.dot(vector, R.T)`.
+pub fn rotate_vector(vector: math.DVec3, angle: f64, options: RotateOptions = .{}) -> math.DVec3 {
+    rotation_matrix(angle, options.axis).mul_vec3(vector)
+}
+
+/// Python `rotate_vector` on an `(n, 3)` array.
+pub fn rotate_vectors(vectors: [math.DVec3], angle: f64, options: RotateOptions = .{}) -> Vec<math.DVec3> {
+    let out: Vec<math.DVec3> = []
+    for vector in vectors {
+        out.push(rotate_vector(vector, angle, axis: options.axis))
+    }
+    out
+}
+
+/// Python `rotate_vector` on a 2-vector, and `rotate_vector_2d`.
+///
+/// Both Python functions are a counter-clockwise rotation. They agree well
+/// inside `1e-9` on the sample grid, so one function covers both names.
+pub fn rotate_vector_2d(vector: math.DVec2, angle: f64) -> math.DVec2 {
+    let (s, c) = std.f64.sin_cos(angle)
+    math.DVec2.new(vector.x * c - vector.y * s, vector.x * s + vector.y * c)
+}
+
+/// Python `rotate_vector` on an `(n, 2)` array.
+pub fn rotate_vectors_2d(vectors: [math.DVec2], angle: f64) -> Vec<math.DVec2> {
+    let out: Vec<math.DVec2> = []
+    for vector in vectors {
+        out.push(rotate_vector_2d(vector, angle))
+    }
+    out
+}
+
+/// Python `rotation_matrix_transpose_from_quaternion`.
+///
+/// This is SciPy `as_matrix()`, not its transpose. The name is the Python
+/// name. A zero quaternion fails `ZeroQuat`.
+pub fn rotation_matrix_transpose_from_quaternion(quat: math.DVec4) -> math.DMat3 fails { Error } {
+    let q = as_quat(quat)
+    if q.length() == 0.0 { fail .ZeroQuat }
+    q.to_mat3()
+}
+
+/// Python `rotation_matrix_from_quaternion`. The transpose of `as_matrix()`.
+pub fn rotation_matrix_from_quaternion(quat: math.DVec4) -> math.DMat3 fails { Error } {
+    let matrix = rotation_matrix_transpose_from_quaternion(quat)?
+    matrix.transpose()
+}
+
+/// Rotation in R^3 about `axis`. Python `rotation_matrix`.
+///
+/// A zero axis yields the identity, matching `from_rotvec` of a zero vector.
+pub fn rotation_matrix(angle: f64, axis: math.DVec3) -> math.DMat3 {
+    math.DMat3.from_axis_angle(axis, angle)
+}
+
+/// Python `rotation_matrix_transpose`. Right-multiply a row of points by this
+/// to apply the rotation. Prefer `rotation_matrix(...).mul_vec3` for one vector.
+pub fn rotation_matrix_transpose(angle: f64, axis: math.DVec3) -> math.DMat3 {
+    rotation_matrix(angle, axis).transpose()
+}
+
+/// Python `rotation_about_z`. Right-handed rotation in the xy plane.
+///
+/// A non-finite angle is `DMat3.IDENTITY`. Python's `math.cos` of NaN fills the
+/// xy entries with NaN and leaves the last row `(0, 0, 1)`. Finite angles match.
+pub fn rotation_about_z(angle: f64) -> math.DMat3 {
+    math.DMat3.from_rotation_z(angle)
+}
+
+/// Matrix sending the direction of `v1` toward the direction of `v2`.
+///
+/// Python `rotation_between_vectors`. The absolute tolerance on
+/// `||v1 - v2||` and on the cross product is `1e-8`. Aligned vectors use `+X`
+/// and then `+Y` as a stand-in axis, which only matters when the angle is `pi`.
+pub fn rotation_between_vectors(v1: math.DVec3, v2: math.DVec3) -> math.DMat3 {
+    if v1.sub(v2).length() < BETWEEN_ATOL {
+        return math.DMat3.IDENTITY
+    }
+    let axis = cross(v1, v2)
+    if axis.length() < BETWEEN_ATOL {
+        axis = cross(v1, math.DVec3.X)
+    }
+    if axis.length() < BETWEEN_ATOL {
+        axis = cross(v1, math.DVec3.Y)
+    }
+    rotation_matrix(angle_between_vectors(v1, v2), axis)
+}
+
+/// Python `z_to_vector`. Rotation taking `OUT` (`+Z`) onto `vector`.
+pub fn z_to_vector(vector: math.DVec3) -> math.DMat3 {
+    rotation_between_vectors(math.DVec3.Z, vector)
+}
+
+/// Polar angle of the xy projection. Python `angle_of_vector`.
+///
+/// `atan2(0, 0)` is `0`, matching Python.
+pub fn angle_of_vector(vector: math.DVec3) -> f64 {
+    std.f64.atan2(vector.y, vector.x)
+}
+
+/// Angle in `[0, pi]` between two 3-vectors. Python `angle_between_vectors`.
+///
+/// Either vector having length zero yields `0`. The cosine is clipped to
+/// `[-1, 1]` before `acos`.
+pub fn angle_between_vectors(v1: math.DVec3, v2: math.DVec3) -> f64 {
+    let n1 = get_norm(v1)
+    let n2 = get_norm(v2)
+    if n1 == 0.0 || n2 == 0.0 { return 0.0 }
+    let cos_angle = v1.dot(v2) / (n1 * n2)
+    std.f64.acos(clip(cos_angle, -1.0, 1.0))
+}
+
+/// Python `project_along_vector`.
+///
+/// This is `point - (point · vector) vector`. The vector is not normalized, so
+/// the result is an orthogonal projection only when `vector` is a unit vector.
+pub fn project_along_vector(point: math.DVec3, vector: math.DVec3) -> math.DVec3 {
+    point.sub(vector.scale(point.dot(vector)))
+}
+
+/// Python `normalize_along_axis` for an `(n, 3)` array along its last axis.
+///
+/// `axis` must be `1` or `-1`. A zero row stays zero, because Python replaces a
+/// zero norm with `1` before dividing. Other axes fail `Axis`.
+pub fn normalize_along_axis(rows: [math.DVec3], axis: i64) -> Vec<math.DVec3> fails { Error } {
+    if axis != 1 && axis != -1 { fail .Axis }
+    let out: Vec<math.DVec3> = []
+    for row in rows {
+        let norm = row.length()
+        if norm == 0.0 {
+            out.push(row)
+        } else {
+            out.push(row.scale(1.0 / norm))
+        }
+    }
+    out
+}
+
+/// Unit cross product of two directions. Python `get_unit_normal`.
+///
+/// Aligned vectors use a normal in the plane they share with `+Z`. If that
+/// cross product is also below `tol`, the result is `DOWN` (`-Y`).
+pub fn get_unit_normal(v1: math.DVec3, v2: math.DVec3, options: UnitNormalOptions = .{}) -> math.DVec3 {
+    let unit1 = normalize(v1)
+    let unit2 = normalize(v2)
+    let cp = cross(unit1, unit2)
+    let cp_norm = get_norm(cp)
+    if cp_norm < options.tol {
+        let new_cp = cross(cross(unit1, math.DVec3.Z), unit1)
+        let new_cp_norm = get_norm(new_cp)
+        if new_cp_norm < options.tol {
+            return math.DVec3.NEG_Y
+        }
+        return new_cp.scale(1.0 / new_cp_norm)
+    }
+    cp.scale(1.0 / cp_norm)
+}
+
+/// Band of ones around the diagonal. Python `thick_diagonal`.
+///
+/// Entry `(r, c)` is `1` when `abs(r - c) < thickness`. A non-positive
+/// thickness is all zeros. Python's negative `dim` raises; this takes `u64`.
+pub fn thick_diagonal(dim: u64, thickness: i64 = 2) -> Vec<Vec<u8>> {
+    let rows: Vec<Vec<u8>> = []
+    for r in 0..dim {
+        let row: Vec<u8> = []
+        for c in 0..dim {
+            let diff = if r > c { r - c } else { c - r }
+            let on = thickness > 0 && diff < thickness.to_u64()
+            if on { row.push(1) } else { row.push(0) }
+        }
+        rows.push(row)
+    }
+    rows
+}
+
+/// `n` vectors spaced by `tau / n`, starting at `start`. Python `compass_directions`.
+///
+/// The default is four vectors from `RIGHT`, rotated about `OUT`.
+pub fn compass_directions(options: CompassOptions = .{}) -> Vec<math.DVec3> {
+    if options.n == 0 { return [] }
+    let angle = std.f64.TAU / options.n.to_f64()
+    let out: Vec<math.DVec3> = []
+    for k in 0..options.n {
+        out.push(rotate_vector(options.start, k.to_f64() * angle))
+    }
+    out
+}
+
+/// Python `complex_to_R3`. The complex value is a `DVec2` `(real, imag)`.
+pub fn complex_to_r3(complex_num: math.DVec2) -> math.DVec3 {
+    math.DVec3.new(complex_num.x, complex_num.y, 0.0)
+}
+
+/// Python `R3_to_complex`. `z` is dropped.
+pub fn r3_to_complex(point: math.DVec3) -> math.DVec2 {
+    math.DVec2.new(point.x, point.y)
+}
+
+/// Python `complex_func_to_R3_func`, applied to one point.
+///
+/// A returned closure cannot capture, so the function is passed in. `z` is
+/// dropped, matching this helper. `Mobject.apply_complex_function` keeps `z`
+/// and does not call this function.
+pub fn apply_complex_func(point: math.DVec3, f: fn(math.DVec2) -> math.DVec2) -> math.DVec3 {
+    complex_to_r3(f(r3_to_complex(point)))
+}
+
+/// Mean of the points. Python `center_of_mass`.
+///
+/// An empty slice is a NaN vector. Python's empty list collapses to a scalar
+/// NaN; an empty `(0, 3)` array is a NaN vector, which is the shape this
+/// function has.
+pub fn center_of_mass(points: [math.DVec3]) -> math.DVec3 {
+    if points.len() == 0 {
+        return math.DVec3.new(std.f64.NAN, std.f64.NAN, std.f64.NAN)
+    }
+    let total = math.DVec3.ZERO
+    for point in points {
+        total = total.add(point)
+    }
+    total.scale(1.0 / points.len().to_f64())
+}
+
+/// Python `midpoint`.
+pub fn midpoint(point1: math.DVec3, point2: math.DVec3) -> math.DVec3 {
+    center_of_mass([point1, point2])
+}
+
+priv fn det2(a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
+    a0 * b1 - a1 * b0
+}
+
+/// Intersection of the infinite lines through two segments. Python `line_intersection`.
+///
+/// Only `x` and `y` are used. `z` of the result is `0`. Parallel and coincident
+/// lines fail `NoIntersection` when the denominator is exactly zero. There is
+/// no tolerance.
+pub fn line_intersection(
+    a0: math.DVec3,
+    a1: math.DVec3,
+    b0: math.DVec3,
+    b1: math.DVec3,
+) -> math.DVec3 fails { Error } {
+    let x_diff_0 = a0.x - a1.x
+    let x_diff_1 = b0.x - b1.x
+    let y_diff_0 = a0.y - a1.y
+    let y_diff_1 = b0.y - b1.y
+    let div = det2(x_diff_0, x_diff_1, y_diff_0, y_diff_1)
+    if div == 0.0 { fail .NoIntersection }
+    let d0 = det2(a0.x, a0.y, a1.x, a1.y)
+    let d1 = det2(b0.x, b0.y, b1.x, b1.y)
+    let x = det2(d0, d1, x_diff_0, x_diff_1) / div
+    let y = det2(d0, d1, y_diff_0, y_diff_1) / div
+    math.DVec3.new(x, y, 0.0)
+}
+
+priv fn ray_ratio(
+    p0: math.DVec3,
+    v0: math.DVec3,
+    p1: math.DVec3,
+    v1: math.DVec3,
+    is_3d: bool,
+    threshold: f64,
+) -> f64 {
+    if !is_3d {
+        let numer = cross2d(v1.truncate(), p1.sub(p0).truncate())
+        let raw = cross2d(v1.truncate(), v0.truncate())
+        let denom = if raw.abs() < threshold { std.f64.INFINITY } else { raw }
+        return numer / denom
+    }
+    let cp1 = cross(v1, p1.sub(p0))
+    let cp2 = cross(v1, v0)
+    let numer = cp1.length_sq()
+    let raw = cp1.dot(cp2)
+    let denom = if raw.abs() < threshold { std.f64.INFINITY } else { raw }
+    numer / denom
+}
+
+priv fn any_z(vs: [math.DVec3]) -> bool {
+    for v in vs {
+        if v.z != 0.0 { return true }
+    }
+    false
+}
+
+/// Intersection of the line through `p0` in direction `v0` with the line
+/// through `p1` in direction `v1`. Python `find_intersection` on one tuple.
+///
+/// When every `z` component is zero, the 2d cross formula is used. Any nonzero
+/// `z` selects the 3d formula, which returns the point on `p0 + v0 t` closest
+/// to the other line. A denominator below `threshold` becomes infinity, so a
+/// parallel pair returns `p0`.
+pub fn find_intersection(
+    p0: math.DVec3,
+    v0: math.DVec3,
+    p1: math.DVec3,
+    v1: math.DVec3,
+    options: IntersectionOptions = .{},
+) -> math.DVec3 {
+    let is_3d = p0.z != 0.0 || v0.z != 0.0 || p1.z != 0.0 || v1.z != 0.0
+    let ratio = ray_ratio(p0, v0, p1, v1, is_3d, options.threshold)
+    p0.add(v0.scale(ratio))
+}
+
+/// Python `find_intersection` on arrays of points and directions.
+///
+/// One nonzero `z` anywhere in the four arrays selects the 3d formula for
+/// every row, matching NumPy. Lengths must match.
+pub fn find_intersections(
+    p0: [math.DVec3],
+    v0: [math.DVec3],
+    p1: [math.DVec3],
+    v1: [math.DVec3],
+    options: IntersectionOptions = .{},
+) -> Vec<math.DVec3> fails { Error } {
+    if p0.len() != v0.len() || p0.len() != p1.len() || p0.len() != v1.len() {
+        fail .Length
+    }
+    let is_3d = any_z(p0) || any_z(v0) || any_z(p1) || any_z(v1)
+    let out: Vec<math.DVec3> = []
+    for i in 0..p0.len() {
+        let ratio = ray_ratio(p0[i], v0[i], p1[i], v1[i], is_3d, options.threshold)
+        out.push(p0[i].add(v0[i].scale(ratio)))
+    }
+    out
+}
+
+/// Whether the segment `(start, end)` properly crosses a polyline.
+///
+/// Python `line_intersects_path`. Only `x` and `y` are used. A shared endpoint
+/// or a collinear overlap is not an intersection: both sides of each segment
+/// must fall strictly on opposite sides of the other line. Fewer than two path
+/// points is false.
+pub fn line_intersects_path(start: math.DVec3, end: math.DVec3, path: [math.DVec3]) -> bool {
+    if path.len() < 2 { return false }
+    let p1 = start.truncate()
+    let q1 = end.truncate()
+    let v1 = q1.sub(p1)
+    for i in 0..(path.len() - 1) {
+        let p2 = path[i].truncate()
+        let q2 = path[i + 1].truncate()
+        let v2 = q2.sub(p2)
+        let mis1 = cross2d(v1, p2.sub(p1)) * cross2d(v1, q2.sub(p1)) < 0.0
+        let mis2 = cross2d(v2, p1.sub(p2)) * cross2d(v2, q1.sub(p2)) < 0.0
+        if mis1 && mis2 { return true }
+    }
+    false
+}
+
+/// Closest point of `p` on the segment `ab`, clamped to the segment.
+///
+/// Python `get_closest_point_on_line`. If `a == b` the denominator is zero and
+/// the result is NaN, matching NumPy.
+pub fn get_closest_point_on_line(a: math.DVec3, b: math.DVec3, p: math.DVec3) -> math.DVec3 {
+    let ab = a.sub(b)
+    let t0 = p.sub(b).dot(ab) / ab.dot(ab)
+    let t = if t0 < 0.0 { 0.0 } else if t0 > 1.0 { 1.0 } else { t0 }
+    a.scale(t).add(b.scale(1.0 - t))
+}
+
+priv fn inflate_max(low: math.DVec3, high: math.DVec3, thickness: f64) -> math.DVec3 {
+    math.DVec3.new(
+        if high.x - low.x < thickness { low.x + thickness } else { high.x },
+        if high.y - low.y < thickness { low.y + thickness } else { high.y },
+        if high.z - low.z < thickness { low.z + thickness } else { high.z },
+    )
+}
+
+priv fn boxes_overlap(low_a: math.DVec3, high_a: math.DVec3, low_b: math.DVec3, high_b: math.DVec3) -> bool {
+    low_a.x < high_b.x && high_a.x > low_b.x
+        && low_a.y < high_b.y && high_a.y > low_b.y
+        && low_a.z < high_b.z && high_a.z > low_b.z
+}
+
+/// Whether no two boxes share an interior. Python `boxes_are_disjoint`.
+///
+/// Boxes that only meet on a face count as apart. A box thinner than
+/// `1e-6 * max(spread, 1)` is inflated before the test, so a flat shape is not
+/// declared apart merely because it has no thickness. Fewer than two boxes is
+/// true. `mins` and `maxs` must have the same length once there are two or more.
+pub fn boxes_are_disjoint(mins: [math.DVec3], maxs: [math.DVec3]) -> bool fails { Error } {
+    if mins.len() < 2 { return true }
+    if maxs.len() != mins.len() { fail .Length }
+    let n = mins.len()
+    let lo = mins[0]
+    let hi = maxs[0]
+    for i in 1..n {
+        lo = math.DVec3.min(lo, mins[i])
+        hi = math.DVec3.max(hi, maxs[i])
+    }
+    let spread = hi.sub(lo)
+    let spread_max = std.f64.max(spread.x, std.f64.max(spread.y, spread.z))
+    let thickness = BOX_THICKNESS_SCALE * std.f64.max(spread_max, 1.0)
+    let axis: u64 = if spread.x >= spread.y && spread.x >= spread.z {
+        0
+    } else if spread.y >= spread.z {
+        1
+    } else {
+        2
+    }
+    let order: Vec<u64> = []
+    for i in 0..n {
+        order.push(i)
+    }
+    order.sort_by { a, b =>
+        let ka = coord(mins[a], axis)
+        let kb = coord(mins[b], axis)
+        if ka < kb { .Less } else if ka > kb { .Greater } else { .Equal }
+    }
+    let sorted_mins: Vec<math.DVec3> = []
+    let sorted_maxs: Vec<math.DVec3> = []
+    for i in order {
+        sorted_mins.push(mins[i])
+        sorted_maxs.push(inflate_max(mins[i], maxs[i], thickness))
+    }
+    let first: u64 = 0
+    for index in 0..n {
+        let low = sorted_mins[index]
+        let high = sorted_maxs[index]
+        while coord(sorted_maxs[first], axis) <= coord(low, axis) {
+            first += 1
+        }
+        for other in first..index {
+            if boxes_overlap(sorted_mins[other], sorted_maxs[other], low, high) {
+                return false
+            }
+        }
+    }
+    true
+}
+
+/// Turning number of a closed polyline about the origin. Python `get_winding_number`.
+///
+/// The last point is paired with the first, matching `adjacent_pairs`. The step
+/// is wrapped into `(-pi, pi]` with a Euclidean remainder, which is Python's
+/// `%` on a positive modulus. An empty list is `0`.
+pub fn get_winding_number(points: [math.DVec3]) -> f64 {
+    if points.len() == 0 { return 0.0 }
+    let total = 0.0
+    let n = points.len()
+    for i in 0..n {
+        let p1 = points[i]
+        let p2 = points[(i + 1) % n]
+        let d_angle = angle_of_vector(p2) - angle_of_vector(p1)
+        total += (d_angle + std.f64.PI).rem_euclid(std.f64.TAU) - std.f64.PI
+    }
+    total / std.f64.TAU
+}
