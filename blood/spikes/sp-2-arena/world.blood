@@ -1,0 +1,473 @@
+namespace sp2
+
+/// Handle into `World`. Index plus generation: a freed slot bumps generation, so the old handle fails with `Stale` instead of reading the next mob.
+@derive(Copy, Eq, Show)
+pub struct MobId {
+    /// Slot index. Zero is a live slot once the first mob exists, not an empty value.
+    pub index: u32
+    /// Generation of that slot when the handle was issued.
+    pub generation: u32
+}
+
+priv const NONE: MobId = MobId { index: std.u32.MAX, generation: 0 }
+
+/// A handle that is never allocated. Unused `Args` slots must be this, not a zero id.
+pub fn MobId.none() -> MobId {
+    NONE
+}
+
+/// Record layout. This spike stubs the plan's enum with `Group` and `Value` only.
+@derive(Copy, Eq, Show)
+pub enum Kind {
+    /// No point records. Children carry the content.
+    Group
+    /// One point, three f32s (x, y, z).
+    Value
+}
+
+/// Failures of arena operations. One type so scene code can use `?`.
+@derive(Copy, Eq, Show)
+pub enum Error {
+    /// The handle's generation does not match the slot, or the slot is free. The slot is not read.
+    Stale
+    /// `become` was given two families of different shape. `align_family` is not in this spike.
+    FamilyShape
+    /// A child index, or a point read on a mob that is not a `Value`.
+    OutOfRange
+    /// The child is the parent or has the parent in its family. Python only rejects a direct self-add and loops on longer cycles.
+    Cycle
+}
+
+/// Stand-in for `math.DVec3`. Computation is f64; records narrow to f32 on write.
+@derive(Copy, Eq, Show)
+pub struct Vec3 {
+    pub x: f64
+    pub y: f64
+    pub z: f64
+}
+
+/// Axis unit used the way Python scenes use `RIGHT`.
+pub const RIGHT: Vec3 = Vec3 { x: 1.0, y: 0.0, z: 0.0 }
+
+/// Axis unit used the way Python scenes use `UP`.
+pub const UP: Vec3 = Vec3 { x: 0.0, y: 1.0, z: 0.0 }
+
+/// Origin. Python's `ORIGIN`.
+pub const ORIGIN: Vec3 = Vec3 { x: 0.0, y: 0.0, z: 0.0 }
+
+/// Plain data a stored updater may close over. A function pointer cannot capture, and it cannot fail.
+@derive(Copy, Eq, Show)
+pub struct Args {
+    /// A mob the updater names. Default is `MobId.none`, which copy will not remap.
+    pub mob: MobId = NONE
+    /// Second mob slot, for an updater that names two handles. Same sentinel rule.
+    pub other: MobId = NONE
+    /// Scalar the updater names, such as a speed.
+    pub rate: f64 = 0.0
+    /// Second scalar slot.
+    pub extra: f64 = 0.0
+}
+
+/// Stored updater. Only `Custom` is implemented; the plan's built-ins are not in this spike.
+@derive(Copy)
+pub enum Updater {
+    /// `f` captures nothing and cannot fail. `args` is remapped on copy when an id is in the copied family.
+    Custom { f: fn(mut World, MobId, Args, f64), args: Args }
+}
+
+/// One arena slot. `generation` and `live` are the free-list metadata the plan left implicit.
+priv struct Mob {
+    priv kind: Kind
+    priv records: Vec<f32>
+    priv uniforms: Vec<f32>
+    priv children: Vec<MobId>
+    priv parents: Vec<MobId>
+    priv updaters: Vec<Updater>
+    priv z_index: i32
+    priv depth_test: bool
+    priv version: u64
+    priv family: Option<Vec<MobId>>
+    priv generation: u32
+    priv live: bool
+}
+
+/// Owns every mob. Methods take a `MobId`; there is no method on the handle.
+pub struct World {
+    priv mobs: Vec<Mob>
+    priv free: Vec<u32>
+}
+
+/// Empty arena.
+pub fn World.new() -> World {
+    World { mobs: [], free: [] }
+}
+
+/// Allocates a `Value` point. Does not fail: a fresh slot cannot be stale.
+pub fn World.point(mut w: World, at: Vec3) -> MobId {
+    let records: Vec<f32> = [at.x.to_f32(), at.y.to_f32(), at.z.to_f32()]
+    w.alloc(.Value, move records)
+}
+
+/// Allocates a `Group` and adds `children`, in order. A child may already have other parents.
+pub fn World.group(mut w: World, children: Vec<MobId>) -> MobId fails { Error } {
+    for c in children {
+        w.require(c)?
+    }
+    let id = w.alloc(.Group, [])
+    for c in children {
+        w.add(id, c)?
+    }
+    id
+}
+
+/// Adds `child` to `parent`. Adding the same child twice leaves one entry. Both parent lists are updated.
+pub fn World.add(mut w: World, parent: MobId, child: MobId) -> () fails { Error } {
+    w.require(parent)?
+    w.require(child)?
+    let fam = w.family(child)?
+    if fam.contains(parent) {
+        fail .Cycle
+    }
+    let pi = parent.index.to_u64()
+    if !w.mobs[pi].children.contains(child) {
+        w.mobs[pi].children.push(child)
+    }
+    let ci = child.index.to_u64()
+    if !w.mobs[ci].parents.contains(parent) {
+        w.mobs[ci].parents.push(parent)
+    }
+    w.note_changed_family(parent)?
+}
+
+/// Returns the slot to the free list and bumps its generation. Parents and children are detached first.
+pub fn World.free(mut w: World, id: MobId) -> () fails { Error } {
+    w.require(id)?
+    let parents = w.parent_ids(id)?
+    let children = w.child_ids(id)?
+    for p in parents {
+        w.detach_child(p, id)?
+        w.note_changed_family(p)?
+    }
+    for c in children {
+        w.detach_parent(c, id)?
+    }
+    let i = id.index.to_u64()
+    let gen = w.mobs[i].generation + 1
+    w.mobs[i] = slot(.Group, [], gen, false)
+    w.free.push(id.index)
+}
+
+/// Deep-copies the family. Named `duplicate` because Blood reserves `copy` as a method name. The copy is not added to the original's parents. Each copied child has only the copy as parent.
+pub fn World.duplicate(mut w: World, id: MobId) -> MobId fails { Error } {
+    let old_fam = w.family(id)?
+    let new_id = w.copy_tree(id)?
+    let new_fam = w.family(new_id)?
+    w.remap_family(new_fam, old_fam)?
+    new_id
+}
+
+/// Copies records of an equal-shaped family onto `dest`. Parents and child ids of `dest` stay. Fails with `FamilyShape` otherwise; does not port `align_family`.
+pub fn World.become(mut w: World, dest: MobId, src: MobId) -> () fails { Error } {
+    if !w.same_shape(dest, src)? {
+        fail .FamilyShape
+    }
+    let dest_fam = w.family(dest)?
+    let src_fam = w.family(src)?
+    let n = dest_fam.len()
+    for i in 0..n {
+        w.copy_body(dest_fam[i], src_fam[i])?
+    }
+}
+
+/// Adds `by` to every `Value` point in the family. Groups contribute no point. Narrows to f32 on write.
+pub fn World.shift(mut w: World, id: MobId, by: Vec3) -> () fails { Error } {
+    let fam = w.family(id)?
+    for mob in fam {
+        w.shift_value(mob, by)?
+    }
+}
+
+/// Writes one `Value` point. Does not move children. A `Group` fails with `OutOfRange`.
+pub fn World.set_location(mut w: World, id: MobId, at: Vec3) -> () fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    if w.mobs[i].kind is .Group {
+        fail .OutOfRange
+    }
+    let records: Vec<f32> = [at.x.to_f32(), at.y.to_f32(), at.z.to_f32()]
+    w.mobs[i].records = move records
+    w.bump(id)?
+}
+
+/// Runs updaters in the subtree, children first, then this mob's own updaters. No frame-rate split in this spike.
+pub fn World.update(mut w: World, id: MobId, dt: f64) -> () fails { Error } {
+    w.require(id)?
+    let children = w.child_ids(id)?
+    for c in children {
+        w.update(c, dt)?
+    }
+    let ups = w.mobs[id.index.to_u64()].updaters.clone()
+    for up in ups {
+        match up {
+            .Custom { f, args } => f(mut w, id, args, dt)
+        }
+    }
+}
+
+/// Appends an updater and immediately runs `update(id, 0.0)`, matching Python's default `call=True` (the whole subtree, not just the new function).
+pub fn World.add_updater(mut w: World, id: MobId, up: Updater) -> () fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    w.mobs[i].updaters.push(up)
+    w.update(id, 0.0)?
+}
+
+/// Family in Python order: self, then each child's family. Cached until a structural edit walks parents.
+pub fn World.family(mut w: World, id: MobId) -> Vec<MobId> fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    if w.mobs[i].family is .Some(hit) {
+        return hit.clone()
+    }
+    let children = w.mobs[i].children.clone()
+    let out: Vec<MobId> = [id]
+    for c in children {
+        out.append_copy(w.family(c)?)
+    }
+    w.mobs[i].family = .Some(out.clone())
+    out
+}
+
+/// Parents, in the order they added this mob. Not cached.
+pub fn World.parents(w: World, id: MobId) -> Vec<MobId> fails { Error } {
+    w.parent_ids(id)?
+}
+
+/// Child at `index`, or `OutOfRange`.
+pub fn World.child(w: World, id: MobId, index: u64) -> MobId fails { Error } {
+    w.require(id)?
+    let kids = w.mobs[id.index.to_u64()].children
+    if index >= kids.len() {
+        fail .OutOfRange
+    }
+    kids[index]
+}
+
+/// The point of a `Value` mob, widened back to f64.
+pub fn World.location(w: World, id: MobId) -> Vec3 fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    if w.mobs[i].kind is .Group || w.mobs[i].records.len() < 3 {
+        fail .OutOfRange
+    }
+    Vec3 {
+        x: w.mobs[i].records[0].to_f64()
+        y: w.mobs[i].records[1].to_f64()
+        z: w.mobs[i].records[2].to_f64()
+    }
+}
+
+/// Args of updater `index`. Used to see that copy remapped family ids.
+pub fn World.updater_args(w: World, id: MobId, index: u64) -> Args fails { Error } {
+    w.require(id)?
+    let ups = w.mobs[id.index.to_u64()].updaters
+    if index >= ups.len() {
+        fail .OutOfRange
+    }
+    match ups[index] {
+        .Custom { args, .. } => args
+    }
+}
+
+priv fn slot(kind: Kind, move records: Vec<f32>, generation: u32, live: bool) -> Mob {
+    Mob {
+        kind
+        records
+        uniforms: Vec.filled<f32>(1, 1.0)
+        children: []
+        parents: []
+        updaters: []
+        z_index: 0
+        depth_test: false
+        version: 0
+        family: .None
+        generation
+        live
+    }
+}
+
+priv fn World.alloc(mut w: World, kind: Kind, move records: Vec<f32>) -> MobId {
+    if w.free.try_pop() is .Some(index) {
+        let i = index.to_u64()
+        let generation = w.mobs[i].generation
+        w.mobs[i] = slot(kind, move records, generation, true)
+        MobId { index, generation }
+    } else {
+        let index = w.mobs.len().to_u32()
+        w.mobs.push(slot(kind, move records, 0, true))
+        MobId { index, generation: 0 }
+    }
+}
+
+priv fn World.require(w: World, id: MobId) -> () fails { Error } {
+    let i = id.index.to_u64()
+    if i >= w.mobs.len() {
+        fail .Stale
+    }
+    if !w.mobs[i].live || w.mobs[i].generation != id.generation {
+        fail .Stale
+    }
+}
+
+priv fn World.parent_ids(w: World, id: MobId) -> Vec<MobId> fails { Error } {
+    w.require(id)?
+    w.mobs[id.index.to_u64()].parents.clone()
+}
+
+priv fn World.child_ids(w: World, id: MobId) -> Vec<MobId> fails { Error } {
+    w.require(id)?
+    w.mobs[id.index.to_u64()].children.clone()
+}
+
+priv fn World.detach_child(mut w: World, parent: MobId, child: MobId) -> () fails { Error } {
+    w.require(parent)?
+    let i = parent.index.to_u64()
+    let at = w.mobs[i].children.index_of(child) catch { NotFound => return }
+    let _ = w.mobs[i].children.try_remove(at)
+}
+
+priv fn World.detach_parent(mut w: World, child: MobId, parent: MobId) -> () fails { Error } {
+    w.require(child)?
+    let i = child.index.to_u64()
+    let at = w.mobs[i].parents.index_of(parent) catch { NotFound => return }
+    let _ = w.mobs[i].parents.try_remove(at)
+}
+
+priv fn World.note_changed_family(mut w: World, id: MobId) -> () fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    w.mobs[i].family = .None
+    let parents = w.mobs[i].parents.clone()
+    for p in parents {
+        w.note_changed_family(p)?
+    }
+}
+
+priv fn World.bump(mut w: World, id: MobId) -> () fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    let version = w.mobs[i].version + 1
+    w.mobs[i].version = version
+}
+
+priv fn World.copy_tree(mut w: World, id: MobId) -> MobId fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    let kind = w.mobs[i].kind
+    let records = w.mobs[i].records.clone()
+    let uniforms = w.mobs[i].uniforms.clone()
+    let z_index = w.mobs[i].z_index
+    let depth_test = w.mobs[i].depth_test
+    let updaters = w.mobs[i].updaters.clone()
+    let children = w.mobs[i].children.clone()
+    let new_id = w.alloc(kind, move records)
+    let ni = new_id.index.to_u64()
+    w.mobs[ni].uniforms = move uniforms
+    w.mobs[ni].z_index = z_index
+    w.mobs[ni].depth_test = depth_test
+    w.mobs[ni].updaters = move updaters
+    let copied: Vec<MobId> = []
+    for c in children {
+        copied.push(w.copy_tree(c)?)
+    }
+    w.mobs[ni].children = copied.clone()
+    for c in copied {
+        let only: Vec<MobId> = [new_id]
+        w.mobs[c.index.to_u64()].parents = only
+    }
+    new_id
+}
+
+priv fn World.remap_family(mut w: World, new_fam: Vec<MobId>, old_fam: Vec<MobId>) -> () fails { Error } {
+    for id in new_fam {
+        w.remap_one(id, old_fam, new_fam)?
+    }
+}
+
+priv fn World.remap_one(mut w: World, id: MobId, old_fam: Vec<MobId>, new_fam: Vec<MobId>) -> () fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    let n = w.mobs[i].updaters.len()
+    for u in 0..n {
+        let cur = w.mobs[i].updaters[u]
+        match cur {
+            .Custom { f, args } => {
+                let args = Args {
+                    mob: remap_id(args.mob, old_fam, new_fam)
+                    other: remap_id(args.other, old_fam, new_fam)
+                    rate: args.rate
+                    extra: args.extra
+                }
+                w.mobs[i].updaters[u] = .Custom { f, args }
+            }
+        }
+    }
+}
+
+priv fn remap_id(id: MobId, old_fam: Vec<MobId>, new_fam: Vec<MobId>) -> MobId {
+    let at = old_fam.index_of(id) catch { NotFound => return id }
+    new_fam[at]
+}
+
+priv fn World.same_shape(mut w: World, a: MobId, b: MobId) -> bool fails { Error } {
+    let fa = w.family(a)?
+    let fb = w.family(b)?
+    if fa.len() != fb.len() {
+        return false
+    }
+    let n = fa.len()
+    for i in 0..n {
+        if w.kind_of(fa[i])? != w.kind_of(fb[i])? {
+            return false
+        }
+        if w.child_ids(fa[i])?.len() != w.child_ids(fb[i])?.len() {
+            return false
+        }
+    }
+    true
+}
+
+priv fn World.kind_of(w: World, id: MobId) -> Kind fails { Error } {
+    w.require(id)?
+    w.mobs[id.index.to_u64()].kind
+}
+
+priv fn World.copy_body(mut w: World, dest: MobId, src: MobId) -> () fails { Error } {
+    w.require(dest)?
+    w.require(src)?
+    let recs = w.mobs[src.index.to_u64()].records.clone()
+    let uniforms = w.mobs[src.index.to_u64()].uniforms.clone()
+    let depth_test = w.mobs[src.index.to_u64()].depth_test
+    let di = dest.index.to_u64()
+    w.mobs[di].records = move recs
+    w.mobs[di].uniforms = move uniforms
+    w.mobs[di].depth_test = depth_test
+    w.bump(dest)?
+}
+
+priv fn World.shift_value(mut w: World, id: MobId, by: Vec3) -> () fails { Error } {
+    w.require(id)?
+    let i = id.index.to_u64()
+    if w.mobs[i].kind is .Group {
+        return
+    }
+    if w.mobs[i].records.len() < 3 {
+        fail .OutOfRange
+    }
+    let x = w.mobs[i].records[0].to_f64() + by.x
+    let y = w.mobs[i].records[1].to_f64() + by.y
+    let z = w.mobs[i].records[2].to_f64() + by.z
+    let records: Vec<f32> = [x.to_f32(), y.to_f32(), z.to_f32()]
+    w.mobs[i].records = move records
+    w.bump(id)?
+}

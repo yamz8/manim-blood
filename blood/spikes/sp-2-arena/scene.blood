@@ -1,0 +1,59 @@
+namespace sp2
+
+/// Moves a `Value` point along x by `args.rate * dt`. Captures nothing: the rate has to live in `Args`.
+/// A stored function cannot declare `fails`, so a stale handle is ignored.
+pub fn move_by_rate(mut w: World, id: MobId, args: Args, dt: f64) {
+    let by = Vec3 { x: args.rate * dt, y: 0.0, z: 0.0 }
+    match try w.shift(id, by) {
+        .Ok(_) => ()
+        .Err(_) => ()
+    }
+}
+
+/// Sets this point's x from `args.mob`, leaving y and z. Captures nothing: the other handle lives in `Args`.
+/// `dt` is unused. A stale source or dest is ignored, because this pointer cannot fail.
+pub fn copy_x(mut w: World, id: MobId, args: Args, dt: f64) {
+    let _ = dt
+    let src = match try w.location(args.mob) {
+        .Ok(p) => p
+        .Err(_) => return
+    }
+    let cur = match try w.location(id) {
+        .Ok(p) => p
+        .Err(_) => return
+    }
+    let next = Vec3 { x: src.x, y: cur.y, z: cur.z }
+    match try w.set_location(id, next) {
+        .Ok(_) => ()
+        .Err(_) => ()
+    }
+}
+
+/// Handles a scene function has to return so a test can see them. A real scene would keep these as locals.
+@derive(Copy, Eq, Show)
+pub struct SceneHandles {
+    pub a: MobId
+    pub b: MobId
+    pub g: MobId
+    pub h: MobId
+    pub copied: MobId
+    pub other: MobId
+}
+
+/// The scene a user would write for this spike: two points, two groups, a stored updater, copy, become, shift.
+pub fn scene_like(mut w: World) -> SceneHandles fails { Error } {
+    let a = w.point(ORIGIN)
+    let b = w.point(RIGHT)
+    let g = w.group([a, b])?
+    let h = w.group([])?
+    w.add(h, a)?
+    w.add_updater(a, .Custom { f: move_by_rate, args: Args { rate: 2.0 } })?
+    w.update(g, 0.5)?
+    let copied = w.duplicate(g)?
+    let c = w.point(Vec3 { x: 3.0, y: 4.0, z: 0.0 })
+    let d = w.point(Vec3 { x: 5.0, y: 6.0, z: 0.0 })
+    let other = w.group([c, d])?
+    w.become(copied, other)?
+    w.shift(b, UP)?
+    SceneHandles { a, b, g, h, copied, other }
+}
