@@ -5,7 +5,7 @@ of progress; do not rely on conversation history.
 
 States: `todo`, `running` (with branch name), `review`, `merged`, `blocked` (with reason).
 
-Last updated: 2026-12-31. Phase: 0 spikes merged. WP-01 and WP-02 running. WP-03 merged. Section 2.1 is a go. TeX outlines are blocked.
+Last updated: 2026-12-31. Phase: 1 starting. WP-01 still running. WP-02 and WP-03 merged. WP-10, WP-11, WP-12 starting.
 
 ## Owner decisions (PLAN.md section 7)
 
@@ -34,12 +34,17 @@ for the owner.
 | SP-5 Python reference runs here | merged | supervisor recaptured Fills headless; byte-identical to the cached frame (`bb90b466…`). 14 no-text scenes captured. Text and TeX scenes need `latex` or were not no-text. Run-to-run difference on this GPU is 0 |
 | SP-6 hot reload | merged (`e39438c3`) | usable in-process: body edit keeps the hot-box index, layout change rejects it; WP-55 should hot-reload, not restart |
 | WP-01 fixtures and reference capture | running (`wp-01-fixtures`) | after SP-5. Same-renderer noise is 0; do not invent a cross-driver tolerance |
-| WP-02 scaffold and frozen interfaces | running (`wp-02-scaffold`) | after SP-2 and decision 001. Todo bodies only; do not port behavior |
+| WP-02 scaffold and frozen interfaces | merged | supervisor reran gates: 5 passed, check ok, lint 0. `duplicate`, `Result` updaters, `Draw` service, toolchain `0.0.28` |
 | WP-03 contracts.md | merged | supervisor checked dtype offsets against the Python venv: frame 112, path uniform 192, path record 40, common 96, mandelbrot 304, newton 416. Python wins where the spike differed |
 
 ## Phases 1 to 6
 
-All `todo`. Add a row here when a package is started.
+| ID | State | Notes |
+|---|---|---|
+| WP-10 space_ops | running (`wp-10-space`) | after WP-02 |
+| WP-11 bezier | running (`wp-11-bezier`) | after WP-02 |
+| WP-12 rate, paths, color | running (`wp-12-color`) | after WP-02 |
+| WP-15 config and CLI | todo | after WP-02; queued behind the worker cap |
 
 ## Log
 
@@ -52,3 +57,4 @@ All `todo`. Add a row here when a package is started.
 - 2026-12-31: SP-5 merged (`fc34926c`). Python 3.14 venv captures no-text scenes headless. Supervisor recaptured Fills; byte-identical. WP-01 started.
 - 2026-12-31: SP-3 merged (`cc6686ea`). math.tex lays the formula out. text.font cannot outline Latin Modern Math (CFF). Glyphs have no source span. WP-42 path builder and `tex.part` wait.
 - 2026-12-31: WP-03 merged (`3a3a2911`). Contracts checked against live dtypes. Frame block is 112 bytes, not the comment's "last three floats". View upload is the transpose.
+- 2026-12-31: WP-02 merged (`cfb6d991`). Interfaces frozen. Gates rerun: 5 passed, lint 0. Phase 1 math packages started.

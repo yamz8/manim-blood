@@ -1,6 +1,6 @@
 # 006. Text and TeX
 
-Date: 2026-12-31. Status: recommendation. PLAN.md section 2.7. Not implemented in this package.
+Date: 2026-12-31. Status: amended by `sp3-tex-outlines.md`. PLAN.md section 2.7. Not implemented in this package.
 
 ## Binding
 
@@ -18,4 +18,4 @@ LaTeX and `dvisvgm` in the first release. Pango. Hungarian glyph matching. Commi
 
 ## Open
 
-SP-3's finding is not in this worktree yet. Whether `math.tex` items carry source spans is still that spike's question. An optional later package may call `latex` and `dvisvgm` for full documents. This package does not depend on `math.tex` or `text.font`.
+SP-3 has landed. Layout is usable. `text.font` cannot outline Latin Modern Math (CFF), and glyphs have no source span. `sp3-tex-outlines.md` is binding: do not start WP-42's path builder or `tex.part` until that decision's blocker is cleared. The quote above is the original recommendation; where it disagrees, the spike decision wins.

@@ -1,6 +1,6 @@
 # 002. Rendering: wgpu-native, WGSL reused
 
-Date: 2026-12-31. Status: recommendation, not a go. PLAN.md section 2.1.
+Date: 2026-12-31. Status: go, after SP-1. PLAN.md section 2.1. Byte layout is `blood/docs/contracts.md`.
 
 `workspace.blood` has a `toolchain` field. This workspace pins `0.0.28`. The field was not invented.
 
@@ -24,4 +24,4 @@ Also rejected here: hiding `Draw` behind a struct. The service compiled with `Ve
 
 ## Open
 
-SP-1's finding is not in this worktree yet. Section 2.1 stays the recommendation. The supervisor records SP-1's go, not this package. If SP-1 fails, 2.1 is revisited before anything else is started.
+SP-1 is a go (`blood/docs/spikes/SP-1.md`). This note was written before that merge and is corrected here. No software Vulkan ICD is installed. WP-23 still has to bind wgpu-native. Contracts are WP-03, merged.
