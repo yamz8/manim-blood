@@ -55,7 +55,7 @@ Section 7 lists decisions that are still the owner's to make.
 ## 2. Design decisions
 
 These are fixed for all agents. An agent that thinks one is wrong stops and reports; it does not
-route around it. Each is recorded in `docs/decisions/NNN-title.md` in the new repo when work starts.
+route around it. Each is recorded in `blood/docs/decisions/NNN-title.md` when work starts.
 
 ### 2.1 Rendering: bind wgpu-native directly and reuse the WGSL
 
@@ -207,11 +207,13 @@ part of every work package's deliverable.
 
 ### 3.1 Repository
 
-A new repository (name is an open question, section 7; `manim-blood` is used below). The Python
-checkout stays read-only as the reference.
+The repository is `yamz8/manim-blood`: upstream manimgl history with the port on the `blood`
+branch. `master` mirrors `3b1b/manim`. All Blood code and its docs live under `blood/`; the
+Python source (`manimlib/`, `tests/`, `example_scenes.py`) stays unchanged as the reference.
+Nothing goes under the top-level `docs/`, which belongs to upstream's Sphinx build.
 
 ```
-manim-blood/
+blood/
   workspace.blood
   docs/            decisions/, api-map.md, contracts.md
   pkg/manim/       pure Blood, no FFI
@@ -500,7 +502,7 @@ WP-25 → M1. Everything in phases 3 to 5 fans out from WP-14 and WP-23.
 
 Each has a recommendation; work proceeds on the recommendation unless changed.
 
-1. **Project and package name.** Recommended: repo `manim-blood` in `~/Work`, package `manim`.
+1. **Project and package name.** Decided: repo `yamz8/manim-blood`, not a GitHub fork. Package name `manim` is still a recommendation.
 2. **Renderer.** Recommended: wgpu-native through FFI with the WGSL reused (section 2.1). The
    alternative is a pure-Blood CPU renderer with no native dependency and no pixel parity.
 3. **TeX.** Recommended: `math.tex` only in the first release, so no LaTeX install is needed and
