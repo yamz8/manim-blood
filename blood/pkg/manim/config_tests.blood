@@ -1,0 +1,356 @@
+namespace manim
+
+priv fn read_default() -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let paths = [
+        "pkg/manim/default_config.toml",
+        "default_config.toml",
+        "blood/pkg/manim/default_config.toml",
+        "../pkg/manim/default_config.toml",
+    ]
+    for path in paths {
+        if std.sys.Fs.exists(path)? {
+            return std.sys.Fs.read_text(path)?
+        }
+    }
+    fail std.sys.IoError { kind: .NotFound, path: "default_config.toml" }
+}
+
+priv fn assert_str(cfg: manim.config.Config, key: str, want: str) {
+    let got = cfg.get(key) ?? "<missing>"
+    assert "$key=$got" == "$key=$want"
+}
+
+priv fn assert_f64(cfg: manim.config.Config, key: str, want: f64) {
+    let text = cfg.get(key) ?? "<missing>"
+    let got = std.num.parse_f64(text) catch {
+        std.Malformed { .. } => {
+            assert "$key=$text" == "$key=<number>"
+            return
+        },
+    }
+    assert got == want
+}
+
+priv fn yaml_keys() -> Vec<str> {
+    [
+        "directories.mirror_module_path",
+        "directories.base",
+        "directories.subdirs.output",
+        "directories.subdirs.raster_images",
+        "directories.subdirs.vector_images",
+        "directories.subdirs.three_d_models",
+        "directories.subdirs.sounds",
+        "directories.subdirs.data",
+        "directories.subdirs.downloads",
+        "directories.subdirs.latex_cache",
+        "directories.cache",
+        "window.position_string",
+        "window.monitor_index",
+        "window.full_screen",
+        "camera.bundle_draws",
+        "camera.draw_together",
+        "camera.resolution",
+        "camera.background_color",
+        "camera.fps",
+        "camera.background_opacity",
+        "file_writer.ffmpeg_bin",
+        "file_writer.video_codec",
+        "file_writer.pixel_format",
+        "file_writer.saturation",
+        "file_writer.gamma",
+        "scene.show_animation_progress",
+        "scene.leave_progress_bars",
+        "scene.preview_while_skipping",
+        "scene.default_wait_time",
+        "scene.invert_zoom_scroll",
+        "vmobject.default_stroke_width",
+        "vmobject.default_stroke_color",
+        "vmobject.default_fill_color",
+        "mobject.default_mobject_color",
+        "mobject.default_light_color",
+        "tex.template",
+        "tex.font_size_for_unit_height",
+        "text.font",
+        "text.alignment",
+        "text.font_size_for_unit_height",
+        "embed.exception_mode",
+        "embed.autoreload",
+        "resolution_options.low",
+        "resolution_options.med",
+        "resolution_options.high",
+        "resolution_options.4k",
+        "sizes.frame_height",
+        "sizes.small_buff",
+        "sizes.med_small_buff",
+        "sizes.med_large_buff",
+        "sizes.large_buff",
+        "sizes.default_mobject_to_edge_buff",
+        "sizes.default_mobject_to_mobject_buff",
+        "key_bindings.pan_3d",
+        "key_bindings.pan",
+        "key_bindings.reset",
+        "key_bindings.quit",
+        "key_bindings.select",
+        "key_bindings.unselect",
+        "key_bindings.grab",
+        "key_bindings.x_grab",
+        "key_bindings.y_grab",
+        "key_bindings.z_grab",
+        "key_bindings.resize",
+        "key_bindings.color",
+        "key_bindings.information",
+        "key_bindings.cursor",
+        "colors.blue_e",
+        "colors.blue_d",
+        "colors.blue_c",
+        "colors.blue_b",
+        "colors.blue_a",
+        "colors.teal_e",
+        "colors.teal_d",
+        "colors.teal_c",
+        "colors.teal_b",
+        "colors.teal_a",
+        "colors.green_e",
+        "colors.green_d",
+        "colors.green_c",
+        "colors.green_b",
+        "colors.green_a",
+        "colors.yellow_e",
+        "colors.yellow_d",
+        "colors.yellow_c",
+        "colors.yellow_b",
+        "colors.yellow_a",
+        "colors.gold_e",
+        "colors.gold_d",
+        "colors.gold_c",
+        "colors.gold_b",
+        "colors.gold_a",
+        "colors.red_e",
+        "colors.red_d",
+        "colors.red_c",
+        "colors.red_b",
+        "colors.red_a",
+        "colors.maroon_e",
+        "colors.maroon_d",
+        "colors.maroon_c",
+        "colors.maroon_b",
+        "colors.maroon_a",
+        "colors.purple_e",
+        "colors.purple_d",
+        "colors.purple_c",
+        "colors.purple_b",
+        "colors.purple_a",
+        "colors.grey_e",
+        "colors.grey_d",
+        "colors.grey_c",
+        "colors.grey_b",
+        "colors.grey_a",
+        "colors.white",
+        "colors.black",
+        "colors.grey_brown",
+        "colors.dark_brown",
+        "colors.light_brown",
+        "colors.pink",
+        "colors.light_pink",
+        "colors.green_screen",
+        "colors.orange",
+        "colors.pure_red",
+        "colors.pure_green",
+        "colors.pure_blue",
+        "log_level",
+        "universal_import_line",
+        "ignore_manimlib_modules_on_reload",
+    ]
+}
+
+test "default toml keeps yaml directories camera and style" {
+    provide { std.sys.SystemFs } {
+        let text = read_default()?
+        assert text.contains("manimlib/default_config.yml")
+        assert text.contains("YAML remains the reference")
+        assert text.contains("resolution = \"(1920, 1080)\"")
+        assert text.contains("background_color = \"#333333\"")
+        assert text.contains("default_stroke_color = \"#DDDDDD\"")
+        assert text.contains("\"4k\"")
+        assert !text.contains("/home/")
+        let cfg = manim.config.Config.parse(text)?
+        let keys = yaml_keys()
+        assert cfg.len() == keys.len()
+        for key in keys {
+            let marker = if cfg.get(key) is .Some(_) { "ok" } else { key }
+            assert marker == "ok"
+        }
+        assert_str(cfg, "directories.mirror_module_path", "false")
+        assert_str(cfg, "directories.base", "")
+        assert_str(cfg, "directories.cache", "")
+        assert_str(cfg, "directories.subdirs.output", "videos")
+        assert_str(cfg, "directories.subdirs.raster_images", "raster_images")
+        assert_str(cfg, "directories.subdirs.vector_images", "vector_images")
+        assert_str(cfg, "directories.subdirs.three_d_models", "three_d_models")
+        assert_str(cfg, "directories.subdirs.sounds", "sounds")
+        assert_str(cfg, "directories.subdirs.data", "data")
+        assert_str(cfg, "directories.subdirs.downloads", "downloads")
+        assert_str(cfg, "directories.subdirs.latex_cache", "latex_cache")
+        assert_str(cfg, "camera.resolution", "(1920, 1080)")
+        assert_str(cfg, "camera.background_color", "#333333")
+        assert_str(cfg, "camera.fps", "30")
+        assert_str(cfg, "camera.bundle_draws", "true")
+        assert_str(cfg, "camera.draw_together", "true")
+        assert_f64(cfg, "camera.background_opacity", 1.0)
+        assert_str(cfg, "vmobject.default_stroke_color", "#DDDDDD")
+        assert_str(cfg, "vmobject.default_fill_color", "#888888")
+        assert_f64(cfg, "vmobject.default_stroke_width", 4.0)
+        assert_str(cfg, "mobject.default_mobject_color", "#FFFFFF")
+        assert_str(cfg, "mobject.default_light_color", "#BBBBBB")
+        assert_str(cfg, "resolution_options.4k", "(3840, 2160)")
+        assert_str(cfg, "resolution_options.low", "(854, 480)")
+        assert_str(cfg, "text.font", "Consolas")
+        assert_str(cfg, "colors.blue_c", "#58C4DD")
+        assert_str(cfg, "log_level", "INFO")
+        assert_f64(cfg, "sizes.frame_height", 8.0)
+        assert_f64(cfg, "sizes.small_buff", 0.1)
+        let dirs = cfg.directories()?
+        assert !dirs.mirror_module_path
+        assert dirs.base == ""
+        assert dirs.output == "videos"
+        assert dirs.raster_images == "raster_images"
+        assert dirs.vector_images == "vector_images"
+        assert dirs.three_d_models == "three_d_models"
+        assert dirs.sounds == "sounds"
+        assert dirs.data == "data"
+        assert dirs.downloads == "downloads"
+        assert dirs.latex_cache == "latex_cache"
+        assert dirs.cache == ""
+        assert dirs.temporary_storage == ""
+        assert cfg.cache_dir()? is .None
+        assert cfg.temp_dir()? is .None
+        assert cfg.downloads_dir()? is .Some(downloads) && downloads == "downloads"
+        assert cfg.raster_image_dir()? == "raster_images"
+        assert cfg.vector_image_dir()? == "vector_images"
+        assert cfg.three_d_model_dir()? == "three_d_models"
+        assert cfg.sound_dir()? == "sounds"
+        assert cfg.data_dir()? == "data"
+        assert cfg.latex_cache_dir()? == "latex_cache"
+    }
+}
+
+test "user file deep-merges and a missing file does not" {
+    provide { std.sys.SystemFs } {
+        let defaults = read_default()?
+        provide { std.sys.MemFs } {
+            let missing = manim.config.Config.load(defaults, .Some("/missing.toml"))?
+            assert_str(missing, "camera.fps", "30")
+            assert missing.len() == 127
+            let user = """
+[camera]
+fps = 60
+background_color = "#000000"
+
+[directories]
+base = "/proj"
+cache = "/caller/cache"
+temporary_storage = "/caller/tmp"
+
+[directories.subdirs]
+output = "renders"
+sounds = "audio"
+
+[vmobject]
+default_stroke_width = 2.5
+
+[colors]
+white = "#EEEEEE"
+
+[window]
+position = "(1, 2)"
+"""
+            std.sys.write_text("/user.toml", user)?
+            let cfg = manim.config.Config.load(defaults, .Some("/user.toml"))?
+            assert_str(cfg, "camera.fps", "60")
+            assert_str(cfg, "camera.background_color", "#000000")
+            assert_str(cfg, "camera.resolution", "(1920, 1080)")
+            assert_str(cfg, "camera.bundle_draws", "true")
+            assert_str(cfg, "directories.base", "/proj")
+            assert_str(cfg, "directories.cache", "/caller/cache")
+            assert_str(cfg, "directories.subdirs.output", "renders")
+            assert_str(cfg, "directories.subdirs.sounds", "audio")
+            assert_str(cfg, "directories.subdirs.raster_images", "raster_images")
+            assert_f64(cfg, "vmobject.default_stroke_width", 2.5)
+            assert_str(cfg, "vmobject.default_stroke_color", "#DDDDDD")
+            assert_str(cfg, "colors.white", "#EEEEEE")
+            assert_str(cfg, "colors.black", "#000000")
+            assert_str(cfg, "window.position", "(1, 2)")
+            assert_str(cfg, "window.position_string", "UR")
+            assert cfg.len() == 129
+            assert cfg.cache_dir()? is .Some(cache) && cache == "/caller/cache"
+            assert cfg.temp_dir()? is .Some(tmp) && tmp == "/caller/tmp"
+            let dirs = cfg.directories()?
+            assert dirs.output == "/proj/renders"
+            assert dirs.sounds == "/proj/audio"
+            assert dirs.raster_images == "/proj/raster_images"
+            let created = cfg.output_dir()?
+            assert created == "/proj/renders"
+            assert std.sys.Fs.exists(created)?
+            std.sys.write_text("/bad.toml", "camera = [")?
+            let outcome = try {
+                let _ = manim.config.Config.load(defaults, .Some("/bad.toml"))?
+                "ok"
+            } catch {
+                config.Error { .. } => "err",
+            }
+            assert outcome == "err"
+        }
+    }
+}
+
+test "output dir is created and asset dirs are not" {
+    provide { std.sys.SystemFs } {
+        let defaults = read_default()?
+        provide { std.sys.MemFs } {
+            let cfg = manim.config.Config.parse(defaults)?
+            let path = cfg.output_dir()?
+            assert path == "videos"
+            assert std.sys.Fs.exists(path)?
+            assert cfg.raster_image_dir()? == "raster_images"
+            assert !std.sys.Fs.exists("raster_images")?
+        }
+    }
+}
+
+test "shader dir joins a caller root and does not look up an install path" {
+    assert manim.config.shader_dir("pkg/manim") == "pkg/manim/shaders"
+    assert manim.config.shader_dir("") == "shaders"
+}
+
+test "content hash is blake3 hex of the key" {
+    let hashed = manim.config.content_hash("Tex('hello')")
+    assert hashed == manim.config.content_hash("Tex('hello')")
+    assert hashed != manim.config.content_hash("other")
+    assert hashed == std.enc.hex_32(std.hash.blake3("Tex('hello')"))
+    assert hashed.len() == 64
+    assert std.enc.is_lower_hex(hashed)
+    assert manim.config.CACHE_SIZE_LIMIT == 1024 * 1024 * 1024
+}
+
+test "cache stores and fetches by content hash" {
+    provide { std.sys.SystemFs, std.sys.SystemEnv } {
+        std.test.with_temp_dir("manimcache") { dir =>
+            let cache = manim.config.FileCache.open(dir)?
+            let key = "Tex('hello')"
+            cache.set(key, std.bytes.of_str("svg-bytes"))?
+            let path = std.path.join(dir, manim.config.content_hash(key))
+            let stored = std.sys.Fs.read(path)?
+            assert stored == std.bytes.of_str("svg-bytes")
+            let fetched = cache.get(key)?
+            assert fetched is .Some(got) && got == std.bytes.of_str("svg-bytes")
+            assert cache.get("missing")? is .None
+            cache.set(key, std.bytes.of_str("again"))?
+            let again = cache.get(key)?
+            assert again is .Some(next) && next == std.bytes.of_str("again")
+            cache.clear()?
+            assert cache.get(key)? is .None
+            assert !std.sys.Fs.exists(path)?
+            cache.clear()?
+        }?
+    }
+}

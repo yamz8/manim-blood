@@ -387,3 +387,57 @@ Paths are what `blood map` printed. "ported" is not a frozen interface. A stored
 | `FRAME_*`, buffs | dropped | dropped | Config. WP-15. |
 | `NULL_POINTS` | dropped | dropped | One origin row. `ORIGIN` is the vector. |
 | `NORMAL`, `ITALIC`, `OBLIQUE`, `BOLD` | dropped | dropped | Text style strings. Not this package. |
+
+## WP-15 config
+
+| `load_yaml` | `manim.config.Config.parse` | added | One TOML document. No filesystem. Fails `config.Error`. |
+| `initialize_manim_config` | `manim.config.Config.load` | added | Defaults text, then an optional user TOML file. A missing file is an empty overlay. CLI flags are not applied. |
+| new | `manim.config.Config` | added | Flattened keys (`camera.fps`). No process-global `manim_config`. |
+| new | `manim.config.Config.get` | added | Raw string, or `None`. Numbers are the `config` package's canonical decimals. |
+| new | `manim.config.Config.len` | added | Flattened key count. The default file has 127. |
+| `get_directories` | `manim.config.Config.directories` | added | Joins `base` with each subdir. Does not create directories. |
+| new | `manim.config.Dirs` | added | Computed paths. Fields below. `cache` and `temporary_storage` are not subdirs. |
+| `directories.mirror_module_path` | `manim.config.Dirs.mirror_module_path` | added | Stored. Not applied: the scene file path is not on `Options`. |
+| `directories.base` | `manim.config.Dirs.base` | added | Empty joins to the subdir name only. |
+| `directories.output` | `manim.config.Dirs.output` | added | Joined path. Creating it is `output_dir`. |
+| `directories.raster_images` | `manim.config.Dirs.raster_images` | added | Joined path. |
+| `directories.vector_images` | `manim.config.Dirs.vector_images` | added | Joined path. |
+| `directories.three_d_models` | `manim.config.Dirs.three_d_models` | added | Joined path. |
+| `directories.sounds` | `manim.config.Dirs.sounds` | added | Joined path. |
+| `directories.data` | `manim.config.Dirs.data` | added | Joined path. Python has no named getter. |
+| `directories.downloads` | `manim.config.Dirs.downloads` | added | Joined path. Empty means the caller supplies one. |
+| `directories.latex_cache` | `manim.config.Dirs.latex_cache` | added | Joined path. Python has no named getter. |
+| `directories.cache` | `manim.config.Dirs.cache` | added | As written. Empty means the caller supplies one. Not joined with `base`. |
+| `directories.temporary_storage` | `manim.config.Dirs.temporary_storage` | added | Empty when the key is absent. Not a default key. |
+| `get_output_dir` | `manim.config.Config.output_dir` | added | Joined path, then `make_dir_all`. Not `Path.absolute()`. Also fails `std.sys.IoError`. |
+| `get_cache_dir` | `manim.config.Config.cache_dir` | added | `None` when empty. No `appdirs`. |
+| `get_temp_dir` | `manim.config.Config.temp_dir` | added | `None` when missing or empty. No `tempfile.gettempdir()`. |
+| `get_downloads_dir` | `manim.config.Config.downloads_dir` | added | `None` when the joined path is empty. No `appdirs`. Default is `downloads`. |
+| `get_raster_image_dir` | `manim.config.Config.raster_image_dir` | added | Does not create the directory. |
+| `get_vector_image_dir` | `manim.config.Config.vector_image_dir` | added | Does not create the directory. |
+| `get_three_d_model_dir` | `manim.config.Config.three_d_model_dir` | added | Does not create the directory. |
+| `get_sound_dir` | `manim.config.Config.sound_dir` | added | Does not create the directory. |
+| new | `manim.config.Config.data_dir` | added | Same join as the other subdirs. No Python getter. |
+| new | `manim.config.Config.latex_cache_dir` | added | Same join as the other subdirs. No Python getter. |
+| `get_shader_dir` | `manim.config.shader_dir` | added | Joins a caller-supplied root with `shaders`. No install-directory lookup. |
+| `CACHE_SIZE` | `manim.config.CACHE_SIZE_LIMIT` | added | 1 GiB note. Python's constant is `1e9`. Not enforced. |
+| new | `manim.config.content_hash` | added | Cache filename. BLAKE3 as 64 lowercase hex digits. Python's cache uses `hash_string` (SHA-256, 16 bytes); that helper is not ported here. |
+| new | `manim.config.FileCache` | added | Bytes under `content_hash(key)` in a caller-supplied directory. Not diskcache's format. |
+| new | `manim.config.FileCache.open` | added | `make_dir_all` on the supplied directory. |
+| diskcache `get` | `manim.config.FileCache.get` | added | `None` when the file is absent. Fails `std.sys.IoError` otherwise. |
+| diskcache `set` | `manim.config.FileCache.set` | added | Replaces the previous bytes. |
+| `clear_cache` | `manim.config.FileCache.clear` | added | Deletes every regular file in the cache directory. Keeps the directory. |
+| `cache_on_disk` | dropped | dropped | Decorator not ported. Callers use `FileCache.get` and `FileCache.set`. |
+| `manim_config` | dropped | dropped | No mutable global. Callers hold `Config`. |
+| `get_manim_dir` | dropped | dropped | Install-path lookup would be a machine path. |
+| `update_window_config` | dropped | dropped | Window loop is out of scope. `position` and `size` stay strings if a user file sets them. No `literal_eval`. |
+| `update_camera_config` | dropped | dropped | CLI overlay is not applied. `Options` is not changed. |
+| `update_file_writer_config` | dropped | dropped | CLI overlay is not applied. |
+| `update_scene_config` | dropped | dropped | CLI overlay is not applied. Parsing `-n` is later code. |
+| `update_run_config` | dropped | dropped | Scene loop is out of scope. Preview is already `Options.preview`. |
+| `update_embed_config` | dropped | dropped | Embed is not ported. |
+| `get_resolution_from_args` | dropped | dropped | Parsing `WxH` is later code, not a second CLI parser. |
+| `get_file_ext` | dropped | dropped | Scene file writer is WP-24. |
+| `get_animations_numbers` | dropped | dropped | Parsing `-n` is later code. |
+| `get_output_directory` | dropped | dropped | Mirror-module output needs the scene file path, which is not on `Options`. `output_dir` is the joined directory only. |
+| `parse_cli` | `manim.run` | frozen | Already frozen on `manim.scene.Options`. Not reimplemented here. |

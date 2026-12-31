@@ -1,0 +1,252 @@
+namespace manim.config
+
+/// Documented file-cache ceiling: 1 GiB.
+///
+/// Python's diskcache limit is `1e9` bytes, commented "1 Gig". This constant is
+/// 2^30, as this package's size note. `std.sys.Fs` can report lengths, but
+/// diskcache evicts to stay under the limit and this package has no eviction
+/// index. `FileCache` does not enforce the limit.
+pub const CACHE_SIZE_LIMIT: u64 = 1073741824
+
+/// Loaded manim configuration.
+///
+/// Keys are the flattened TOML paths (`camera.fps`, `directories.subdirs.output`).
+/// Nested tables merge by those paths: a user file overrides the keys it sets and
+/// leaves the others. There is no process-global config. Python builds
+/// `manim_config` at import; Blood has no mutable global, so callers hold this value.
+///
+/// CLI flags are not applied. `manim.scene.Options` is frozen and is not changed here.
+/// Numbers come back as the `config` package's canonical decimals, not the TOML spelling.
+pub struct Config {
+    priv snap: config.Snapshot
+}
+
+/// Parses one TOML document. No filesystem.
+pub fn Config.parse(text: str) -> Config fails { config.Error } {
+    Config { snap: config.parse_toml_config(text, "default_config.toml")? }
+}
+
+/// Parses `defaults`, then deep-merges the TOML file at `user` when that path is set.
+///
+/// A missing user file is an empty overlay, as Python's `load_yaml` is on
+/// `FileNotFoundError`. Any other read or parse failure is `config.Error`.
+/// Python also reads `./custom_config.yml` and `--config_file`. Those are not
+/// looked up: the format is TOML, and `--config_file` is not on `manim.scene.Options`.
+pub fn Config.load(defaults: str, user: Option<str>) -> Config needs { std.sys.Fs } fails { config.Error } {
+    let loader = config.Loader.new().with_toml_str(defaults, "default_config.toml")
+    let loader = if user is .Some(path) {
+        loader.with_toml_file(path, true)
+    } else {
+        loader
+    }
+    Config { snap: config.Loader.finish(move loader)? }
+}
+
+/// Raw string stored under the flattened `key`, or `None` when absent.
+pub fn Config.get(cfg: Config, key: str) -> Option<str> {
+    let .Some(text) = config.Snapshot.get_str(cfg.snap, key) else {
+        return .None
+    }
+    .Some(text.to_owned())
+}
+
+/// Number of flattened keys.
+pub fn Config.len(cfg: Config) -> u64 {
+    config.Snapshot.len(cfg.snap)
+}
+
+/// Directories after joining `base` with each subdir.
+///
+/// `cache` and `temporary_storage` are not subdirs. Empty means the caller supplies
+/// a directory. Python would call appdirs or `tempfile.gettempdir()`. Those machine
+/// paths are not used.
+pub struct Dirs {
+    /// Mirror the source path under the output directory. Default false.
+    pub mirror_module_path: bool
+    /// Prefix joined onto each subdir. Empty joins to the subdir name only.
+    pub base: str
+    /// Joined output directory. Not created until `output_dir`.
+    pub output: str
+    /// Joined raster image directory.
+    pub raster_images: str
+    /// Joined vector image directory.
+    pub vector_images: str
+    /// Joined 3D model directory.
+    pub three_d_models: str
+    /// Joined sound directory.
+    pub sounds: str
+    /// Joined data directory.
+    pub data: str
+    /// Joined downloads directory. Empty means the caller supplies one.
+    pub downloads: str
+    /// Joined LaTeX cache directory.
+    pub latex_cache: str
+    /// Cache directory as written. Empty means the caller supplies one.
+    pub cache: str
+    /// Optional temp directory. Empty when the key is absent.
+    pub temporary_storage: str
+}
+
+priv fn subdir(cfg: Config, name: str) -> str fails { config.Error } {
+    let base = config.Snapshot.require<str>(cfg.snap, "directories.base")?
+    let child = config.Snapshot.require<str>(cfg.snap, "directories.subdirs.$name")?
+    std.path.join(base, child)
+}
+
+priv fn stored_or_empty(cfg: Config, key: str) -> str fails { config.Error } {
+    config.Snapshot.get<str>(cfg.snap, key)? ?? ""
+}
+
+/// `get_directories` after `update_directory_config`. Does not create directories.
+pub fn Config.directories(cfg: Config) -> Dirs fails { config.Error } {
+    Dirs {
+        mirror_module_path: config.Snapshot.require<bool>(cfg.snap, "directories.mirror_module_path")?,
+        base: config.Snapshot.require<str>(cfg.snap, "directories.base")?,
+        output: subdir(cfg, "output")?,
+        raster_images: subdir(cfg, "raster_images")?,
+        vector_images: subdir(cfg, "vector_images")?,
+        three_d_models: subdir(cfg, "three_d_models")?,
+        sounds: subdir(cfg, "sounds")?,
+        data: subdir(cfg, "data")?,
+        downloads: subdir(cfg, "downloads")?,
+        latex_cache: subdir(cfg, "latex_cache")?,
+        cache: stored_or_empty(cfg, "directories.cache")?,
+        temporary_storage: stored_or_empty(cfg, "directories.temporary_storage")?,
+    }
+}
+
+/// Cache directory from config. `None` when it is missing or empty.
+///
+/// Python then calls `appdirs.user_cache_dir("manim")`. That lookup is not ported.
+/// The caller supplies a directory, and the test supplies a temp dir.
+pub fn Config.cache_dir(cfg: Config) -> Option<str> fails { config.Error } {
+    let path = stored_or_empty(cfg, "directories.cache")?
+    if path.is_empty() {
+        return .None
+    }
+    .Some(path)
+}
+
+/// Temp directory from `directories.temporary_storage`. `None` when missing or empty.
+///
+/// Python then calls `tempfile.gettempdir()`. That machine path is not ported.
+pub fn Config.temp_dir(cfg: Config) -> Option<str> fails { config.Error } {
+    let path = stored_or_empty(cfg, "directories.temporary_storage")?
+    if path.is_empty() {
+        return .None
+    }
+    .Some(path)
+}
+
+/// Downloads directory. `None` when the joined path is empty.
+///
+/// Python then calls `appdirs.user_cache_dir("manim_downloads")`. That lookup is not ported.
+/// The default subdir is `downloads`, so the default is not empty.
+pub fn Config.downloads_dir(cfg: Config) -> Option<str> fails { config.Error } {
+    let path = subdir(cfg, "downloads")?
+    if path.is_empty() {
+        return .None
+    }
+    .Some(path)
+}
+
+/// Output directory. Creates it, matching `guarantee_existence`.
+///
+/// Python returns `Path.absolute()`, which depends on the process cwd. This returns
+/// the joined path so a caller can predict it without a machine path.
+pub fn Config.output_dir(cfg: Config) -> str needs { std.sys.Fs } fails { config.Error, std.sys.IoError } {
+    let path = subdir(cfg, "output")?
+    std.sys.Fs.make_dir_all(path)?
+    path
+}
+
+/// Raster image directory. Does not create it.
+pub fn Config.raster_image_dir(cfg: Config) -> str fails { config.Error } {
+    subdir(cfg, "raster_images")?
+}
+
+/// Vector image directory. Does not create it.
+pub fn Config.vector_image_dir(cfg: Config) -> str fails { config.Error } {
+    subdir(cfg, "vector_images")?
+}
+
+/// 3D model directory. Does not create it.
+pub fn Config.three_d_model_dir(cfg: Config) -> str fails { config.Error } {
+    subdir(cfg, "three_d_models")?
+}
+
+/// Sound directory. Does not create it.
+pub fn Config.sound_dir(cfg: Config) -> str fails { config.Error } {
+    subdir(cfg, "sounds")?
+}
+
+/// Data directory. Python has no named getter; `update_directory_config` still sets the key.
+pub fn Config.data_dir(cfg: Config) -> str fails { config.Error } {
+    subdir(cfg, "data")?
+}
+
+/// LaTeX cache directory. Python has no named getter; `update_directory_config` still sets the key.
+pub fn Config.latex_cache_dir(cfg: Config) -> str fails { config.Error } {
+    subdir(cfg, "latex_cache")?
+}
+
+/// Shader directory under a caller-supplied package root.
+///
+/// Python joins the install directory with `manimlib/shaders`. There is no
+/// install-directory lookup here, and the shaders are not in this package yet.
+pub fn shader_dir(root: str) -> str {
+    std.path.join(root, "shaders")
+}
+
+/// BLAKE3 of `key`, as 64 lowercase hex digits.
+///
+/// Python hashes with SHA-256 and keeps 16 bytes. `std.hash` has BLAKE3, not
+/// SHA-256, so this does not hand-roll a digest. The cache is not shared with
+/// Python. This is a filename, not an authenticity check.
+pub fn content_hash(key: str) -> str {
+    std.enc.hex_32(std.hash.blake3(key))
+}
+
+/// Bytes stored under a content hash of the caller's key string.
+///
+/// One regular file per key, named by `content_hash`, in a directory the caller
+/// supplies. Not diskcache's format. `CACHE_SIZE_LIMIT` is not enforced.
+/// `clear` deletes every regular file in that directory, so the directory should
+/// be dedicated to the cache.
+pub struct FileCache {
+    priv dir: str
+}
+
+priv fn cache_path(c: FileCache, key: str) -> str {
+    std.path.join(c.dir, content_hash(key))
+}
+
+/// Creates `dir` if needed and returns a cache rooted there.
+pub fn FileCache.open(dir: str) -> FileCache needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(dir)?
+    FileCache { dir: dir.clone() }
+}
+
+/// Bytes stored for `key`, or `None` when that file is absent.
+pub fn FileCache.get(c: FileCache, key: str) -> Option<Vec<u8>> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let path = cache_path(c, key)
+    if !std.sys.Fs.exists(path)? {
+        return .None
+    }
+    .Some(std.sys.Fs.read(path)?)
+}
+
+/// Stores `bytes` under the content hash of `key`, replacing any previous entry.
+pub fn FileCache.set(c: FileCache, key: str, bytes: [u8]) -> () needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.write(cache_path(c, key), bytes.to_vec())?
+}
+
+/// Deletes every regular file in the cache directory. The directory stays.
+pub fn FileCache.clear(c: FileCache) -> () needs { std.sys.Fs } fails { std.sys.IoError } {
+    let entries = std.sys.Fs.list(c.dir)?
+    for entry in entries {
+        if entry.kind is std.sys.FileKind.File {
+            std.sys.Fs.remove(std.path.join(c.dir, entry.name))?
+        }
+    }
+}
