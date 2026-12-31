@@ -1,0 +1,7 @@
+Package {
+    name: "sp6host"
+    version: "0.0.0"
+    entry: "sp6host.main"
+    caps: [.Stdio, .Env, .Fs, .Clock]
+    ffi: Ffi { symbols: ["dlopen", "dlsym", "dlclose", "dlerror", "@indirect"] }
+}

@@ -1,0 +1,208 @@
+namespace sp6host
+
+// Linux glibc: RTLD_NOW = 2, RTLD_LOCAL = 0. Same flags as Blood's own dylib host test.
+priv const RTLD_NOW: i32 = 2
+
+extern service Dl {
+    fn open(path: std.ffi.CStr, flags: i32) -> u64 = "dlopen"
+    fn sym(handle: u64, name: std.ffi.CStr) -> u64 = "dlsym"
+    fn close(handle: u64) -> i32 = "dlclose"
+    fn error() -> Option<std.ffi.CStr> = "dlerror"
+    @indirect fn boot(fp: u64) -> u64
+    @indirect fn tick(fp: u64, handle: u64) -> u64
+    @indirect fn index_of(fp: u64, handle: u64) -> u64
+    @indirect fn code(fp: u64) -> u64
+    @indirect fn note_boot(fp: u64) -> u64
+    @indirect fn note_built(fp: u64, handle: u64) -> u64
+    @indirect fn note_cloned(fp: u64, handle: u64) -> u64
+    @indirect fn note_literal(fp: u64, handle: u64) -> u64
+}
+
+@derive(Copy)
+struct Plug {
+    lib: u64
+    boot: u64
+    tick: u64
+    index_of: u64
+    code: u64
+}
+
+struct Reload {
+    dir: str
+    v1: str
+    v2: str
+    v3: str
+}
+
+fn dl_error() -> str needs { Dl } {
+    match Dl.error() {
+        .Some(c) => c.to_str() catch { std.Malformed { .. } => "dlerror not utf8" },
+        .None => "no dlerror",
+    }
+}
+
+fn open_lib(path: str) -> u64 needs { Dl, std.sys.Stdio } fails { std.Malformed } {
+    provide { std.mem.Arena } {
+        let h = Dl.open(std.ffi.CStr.from_str(path)?, RTLD_NOW)
+        if h == 0 { std.sys.Stdio.eprintln("dlopen failed: ${dl_error()}") }
+        h
+    }
+}
+
+fn lookup(lib: u64, name: str) -> u64 needs { Dl } fails { std.Malformed } {
+    provide { std.mem.Arena } { Dl.sym(lib, std.ffi.CStr.from_str(name)?) }
+}
+
+fn bind(lib: u64) -> Option<Plug> needs { Dl, std.sys.Stdio } fails { std.Malformed } {
+    let boot = lookup(lib, "sp6_boot")?
+    let tick = lookup(lib, "sp6_tick")?
+    let index_of = lookup(lib, "sp6_index")?
+    let code = lookup(lib, "sp6_code")?
+    if boot == 0 || tick == 0 || index_of == 0 || code == 0 {
+        std.sys.Stdio.eprintln("dlsym failed: ${dl_error()}")
+        return .None
+    }
+    .Some(Plug { lib: lib, boot: boot, tick: tick, index_of: index_of, code: code })
+}
+
+fn resident(path: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let maps = std.sys.Fs.read_text("/proc/self/maps")?
+    if maps.contains(path) { "yes" } else { "no" }
+}
+
+fn base_name(path: str) -> str {
+    let parts = path.split("/")
+    if parts.len() == 0 { return path.clone() }
+    parts[parts.len() - 1].clone()
+}
+
+fn say(log: str, line: str, path: str) -> str needs { std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.eprintln(line)
+    let next = "$log$line\n"
+    std.sys.write_text(path, next)?
+    next
+}
+
+fn wait_file(path: str) -> bool needs { std.sys.Fs, std.sys.Clock } fails { std.sys.IoError } {
+    loop (i: u64 = 0) {
+        if std.sys.Fs.exists(path)? { return true }
+        if i == 2400 { return false }
+        std.time.sleep(std.time.Duration { ns: 50_000_000 })
+        continue(i + 1)
+    }
+}
+
+fn gen_line(tag: str, plug: Plug, handle: u64) -> str needs { Dl } {
+    let code = Dl.code(plug.code)
+    let index = Dl.index_of(plug.index_of, handle)
+    let ticks = Dl.tick(plug.tick, handle)
+    let claim = if index == 3 && ticks > 0 { "ok" } else { "rejected" }
+    "$tag claim=$claim code=$code index=$index ticks=$ticks"
+}
+
+fn reload_run(job: Reload) -> u8 needs { Dl, std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, std.Malformed } {
+    let result = std.path.join(job.dir, "result")
+    let ready1 = std.path.join(job.dir, "ready1")
+    let go1 = std.path.join(job.dir, "go1")
+    let ready2 = std.path.join(job.dir, "ready2")
+    let go2 = std.path.join(job.dir, "go2")
+    let lib1 = open_lib(job.v1)?
+    if lib1 == 0 { return 3 }
+    let .Some(p1) = bind(lib1)? else { return 4 }
+    let handle = Dl.boot(p1.boot)
+    let log = say("", gen_line("GEN1", p1, handle), result)?
+    std.sys.write_text(ready1, "1")?
+    if !wait_file(go1)? {
+        let _ = say(log, "TIMEOUT waiting for go1", result)?
+        return 5
+    }
+    let closed1 = Dl.close(p1.lib)
+    let log = say(log, "CLOSE1 rc=$closed1 mapped=${resident(job.v1)?}", result)?
+    let lib2 = open_lib(job.v2)?
+    if lib2 == 0 { return 3 }
+    let .Some(p2) = bind(lib2)? else { return 4 }
+    let log = say(log, gen_line("GEN2", p2, handle), result)?
+    std.sys.write_text(ready2, "1")?
+    if !wait_file(go2)? {
+        let _ = say(log, "TIMEOUT waiting for go2", result)?
+        return 5
+    }
+    let closed2 = Dl.close(p2.lib)
+    let log = say(log, "CLOSE2 rc=$closed2 mapped=${resident(job.v2)?}", result)?
+    let lib3 = open_lib(job.v3)?
+    if lib3 == 0 { return 3 }
+    let .Some(p3) = bind(lib3)? else { return 4 }
+    let log = say(log, gen_line("GEN3", p3, handle), result)?
+    let closed3 = Dl.close(p3.lib)
+    let _ = say(log, "CLOSE3 rc=$closed3 mapped_v1=${resident(job.v1)?} mapped_v2=${resident(job.v2)?} mapped_v3=${resident(job.v3)?}", result)?
+    0
+}
+
+fn note_sym(lib: u64, name: str) -> u64 needs { Dl, std.sys.Stdio } fails { std.Malformed } {
+    let fp = lookup(lib, name)?
+    if fp == 0 { std.sys.Stdio.eprintln("dlsym $name failed: ${dl_error()}") }
+    fp
+}
+
+fn unload_run(path: str) -> u8 needs { Dl, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let lib = open_lib(path)?
+    if lib == 0 { return 3 }
+    let code = lookup(lib, "sp6_code")?
+    if code == 0 { return 4 }
+    let before = Dl.code(code)
+    std.sys.Stdio.eprintln("UNLOAD before=$before")
+    let closed = Dl.close(lib)
+    let stayed = resident(path)?
+    let base_hit = resident(base_name(path))?
+    std.sys.Stdio.eprintln("UNLOAD close rc=$closed mapped=$stayed base=$base_hit")
+    std.sys.Stdio.eprintln("UNLOAD calling unloaded code")
+    let after = Dl.code(code)
+    std.sys.Stdio.eprintln("UNLOAD after=$after")
+    0
+}
+
+fn strings_run(v1: str, result: str) -> u8 needs { Dl, std.sys.Fs, std.sys.Stdio } fails { std.sys.IoError, std.Malformed } {
+    let lib = open_lib(v1)?
+    if lib == 0 { return 3 }
+    let boot = note_sym(lib, "sp6_note_boot")?
+    let built = note_sym(lib, "sp6_note_built")?
+    let cloned = note_sym(lib, "sp6_note_cloned")?
+    let literal = note_sym(lib, "sp6_note_literal")?
+    if boot == 0 || built == 0 || cloned == 0 || literal == 0 { return 4 }
+    let handle = Dl.note_boot(boot)
+    let log = say("", "NOTE loaded built=${Dl.note_built(built, handle)} cloned=${Dl.note_cloned(cloned, handle)} literal=${Dl.note_literal(literal, handle)}", result)?
+    let closed = Dl.close(lib)
+    let stayed = resident(v1)?
+    let base_hit = resident(base_name(v1))?
+    let log = say(log, "NOTE close rc=$closed mapped=$stayed base=$base_hit", result)?
+    let lib2 = open_lib(v1)?
+    if lib2 == 0 { return 3 }
+    let boot2 = note_sym(lib2, "sp6_note_boot")?
+    let addr = if boot2 == boot { "same" } else { "moved" }
+    let log = say(log, "NOTE reopen addr=$addr", result)?
+    let built2 = note_sym(lib2, "sp6_note_built")?
+    let cloned2 = note_sym(lib2, "sp6_note_cloned")?
+    let literal2 = note_sym(lib2, "sp6_note_literal")?
+    if built2 == 0 || cloned2 == 0 || literal2 == 0 { return 4 }
+    let log = say(log, "NOTE reloaded checking built", result)?
+    let log = say(log, "NOTE reloaded built=${Dl.note_built(built2, handle)}", result)?
+    let log = say(log, "NOTE reloaded checking cloned", result)?
+    let log = say(log, "NOTE reloaded cloned=${Dl.note_cloned(cloned2, handle)}", result)?
+    let log = say(log, "NOTE reloaded checking literal", result)?
+    let _ = say(log, "NOTE reloaded literal=${Dl.note_literal(literal2, handle)}", result)?
+    let _ = Dl.close(lib2)
+    0
+}
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.SystemStdio, std.sys.SystemEnv, std.sys.SystemFs, std.sys.Clock.Live, std.Unsafe, Dl } {
+        let args = std.os.args()
+        if args.len() == 2 && args[0] == "unload" { return unload_run(args[1])? }
+        if args.len() == 3 && args[0] == "strings" { return strings_run(args[1], args[2])? }
+        if args.len() != 4 {
+            std.sys.Stdio.eprintln("usage: sp6host <dir> <v1> <v2> <v3> | sp6host strings <v1> <result> | sp6host unload <dylib>")
+            return 2
+        }
+        reload_run(Reload { dir: args[0].clone(), v1: args[1].clone(), v2: args[2].clone(), v3: args[3].clone() })?
+    }
+}

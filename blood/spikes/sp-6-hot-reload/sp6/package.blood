@@ -1,0 +1,6 @@
+Package {
+    name: "sp6"
+    version: "0.0.0"
+    entry: "sp6.main"
+    ffi: Ffi { symbols: ["sp6_boot", "sp6_tick", "sp6_index", "sp6_code", "sp6_note_boot", "sp6_note_built", "sp6_note_cloned", "sp6_note_literal"] }
+}

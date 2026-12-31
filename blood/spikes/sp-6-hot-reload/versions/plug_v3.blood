@@ -1,0 +1,112 @@
+namespace sp6
+
+// Animation index stand-in for `-n`. Survives a reload only if the hot box tag matches.
+pub const INDEX: u64 = 3
+
+// Longer than the 23-byte inline string, so the bytes live in the image, not the header.
+pub const LITERAL: str = "literal-from-image-one-LONG"
+
+@derive(Copy)
+pub struct State {
+    index: u64
+    ticks: u64
+    extra: u64
+}
+
+pub struct Note {
+    literal: str
+    cloned: str
+    built: str
+}
+
+@export("sp6_boot")
+pub fn boot() -> u64 {
+    std.hot.box_new(State { index: INDEX, ticks: 0, extra: 1 })
+}
+
+@export("sp6_tick")
+pub fn tick(handle: u64) -> u64 {
+    let got = std.hot.try_with_box_mut<State, u64>(handle) { mut s =>
+        s.ticks += 1
+        s.ticks
+    }
+    if got is .Some(n) { n } else { 0 }
+}
+
+@export("sp6_index")
+pub fn index_of(handle: u64) -> u64 {
+    let got = std.hot.try_with_box<State, u64>(handle) { s => s.index }
+    if got is .Some(n) { n } else { 0 }
+}
+
+// Generation 3: extra field, so the hot-box tag must not match generation 1.
+@export("sp6_code")
+pub fn code() -> u64 { 3 }
+
+fn built_text() -> str {
+    let s = ""
+    for _ in 0..40 { s.push("y") }
+    s
+}
+
+@export("sp6_note_boot")
+pub fn note_boot() -> u64 {
+    let literal = LITERAL
+    let cloned = literal.clone()
+    std.hot.box_new(Note { literal: literal, cloned: cloned, built: built_text() })
+}
+
+@export("sp6_note_built")
+pub fn note_built(handle: u64) -> u64 {
+    let got = std.hot.try_with_box<Note, u64>(handle) { n =>
+        if n.built.len() == 40 && n.built.starts_with("y") { 1 } else { 2 }
+    }
+    if got is .Some(n) { n } else { 0 }
+}
+
+@export("sp6_note_cloned")
+pub fn note_cloned(handle: u64) -> u64 {
+    let got = std.hot.try_with_box<Note, u64>(handle) { n =>
+        if n.cloned == LITERAL { 1 } else { 2 }
+    }
+    if got is .Some(n) { n } else { 0 }
+}
+
+@export("sp6_note_literal")
+pub fn note_literal(handle: u64) -> u64 {
+    let got = std.hot.try_with_box<Note, u64>(handle) { n =>
+        if n.literal == LITERAL { 1 } else { 2 }
+    }
+    if got is .Some(n) { n } else { 0 }
+}
+
+pub fn main() -> u8 {
+    let h = boot()
+    let _ = tick(h)
+    let _ = index_of(h)
+    let _ = code()
+    std.hot.box_drop<State>(h)
+    let n = note_boot()
+    let _ = note_built(n)
+    let _ = note_cloned(n)
+    let _ = note_literal(n)
+    std.hot.box_drop<Note>(n)
+    0
+}
+
+test "index survives ticks in one image" {
+    let h = boot()
+    assert index_of(h) == INDEX
+    assert tick(h) == 1
+    assert tick(h) == 2
+    assert index_of(h) == INDEX
+    std.hot.box_drop<State>(h)
+}
+
+test "note strings match while the image is loaded" {
+    let h = note_boot()
+    assert note_built(h) == 1
+    assert note_cloned(h) == 1
+    assert note_literal(h) == 1
+    std.hot.box_drop<Note>(h)
+}
