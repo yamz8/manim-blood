@@ -1,8 +1,12 @@
 /// Pure manim core. No FFI, no GPU, no window.
+/// The `config` package's ceiling is `.Env` and `.Fs`, so this package's ceiling includes them.
 Package {
     name: "manim"
     version: "0.0.0"
     src: "."
-    caps: []
-    deps: [Dep { name: "math", source: .Blood }]
+    caps: [.Env, .Fs]
+    deps: [
+        Dep { name: "math", source: .Blood }
+        Dep { name: "config", source: .Blood, caps: [.Env, .Fs] }
+    ]
 }
