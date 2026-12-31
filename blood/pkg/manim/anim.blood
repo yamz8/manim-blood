@@ -1,0 +1,85 @@
+namespace manim.anim
+
+/// Inclusive time window on a header. Seconds.
+@derive(Copy, Eq, Show)
+pub struct Span {
+    /// Start, seconds.
+    pub start: f64
+    /// End, seconds.
+    pub end: f64
+}
+
+/// How alpha moves from 0 to 1. Rate functions are not ported.
+@derive(Copy)
+pub enum Rate {
+    /// Alpha unchanged.
+    Linear
+    /// Named smooth rate. The curve is not ported.
+    Smooth
+    /// Caller-supplied rate. Stored, so it cannot capture or `fail`.
+    Custom { f: fn(f64) -> f64 }
+}
+
+/// Shared fields of every animation. The 79 Python classes are not frozen here.
+///
+/// Not `Copy`: a header with a custom rate is larger than a cheap copy.
+pub struct Header {
+    /// Duration in seconds.
+    pub run_time: f64 = 1.0
+    /// How alpha moves.
+    pub rate: Rate = .Linear
+    /// Lag between family members. 0 runs them together.
+    pub lag_ratio: f64 = 0.0
+    /// Remove the mob when the animation finishes.
+    pub remover: bool = false
+    /// Optional window inside the run. `None` is the whole run.
+    pub time_span: Option<Span> = .None
+}
+
+/// Point path of a transform. Path functions are not ported.
+@derive(Copy)
+pub enum PathFn {
+    /// Linear point interpolation.
+    Straight
+    /// Caller-supplied path. Stored, so it cannot capture or `fail`.
+    Custom { f: fn(f64) -> math.DVec3 }
+}
+
+/// One animation. WP-30 adds variants through the supervisor and must not change `Custom`.
+///
+/// A stored function cannot `fail`. `Custom` returns `Result`. This is not the
+/// plan sketch that stored `Args` on the function. `PathFn` is frozen beside this
+/// enum for transform variants. It is not a field of `Custom`. Not `Copy`: `Header` is not.
+pub enum Anim {
+    /// Escape hatch. `f` is applied to one mob at alpha.
+    Custom { header: Header, f: fn(mut manim.world.World, manim.world.MobId, f64) -> Result<(), manim.Error> }
+    /// Placeholder non-custom case. Not a Python class.
+    Hold { header: Header }
+}
+
+/// Copies the start state and settles interpolation. Body is not ported.
+///
+/// `mut` so the real body can store that state on `anim`. `clean_up` is not frozen.
+pub fn begin(mut world: manim.world.World, mut anim: Anim, id: manim.world.MobId) -> () fails { manim.Error } {
+    let _ = world
+    let _ = anim
+    let _ = id
+    fail .Todo
+}
+
+/// Applies `anim` at `alpha` in 0 to 1. Body is not ported.
+pub fn interpolate(mut world: manim.world.World, mut anim: Anim, id: manim.world.MobId, alpha: f64) -> () fails { manim.Error } {
+    let _ = world
+    let _ = anim
+    let _ = id
+    let _ = alpha
+    fail .Todo
+}
+
+/// Finishes `anim`. Body is not ported.
+pub fn finish(mut world: manim.world.World, mut anim: Anim, id: manim.world.MobId) -> () fails { manim.Error } {
+    let _ = world
+    let _ = anim
+    let _ = id
+    fail .Todo
+}

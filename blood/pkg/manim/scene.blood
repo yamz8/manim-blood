@@ -1,0 +1,110 @@
+namespace manim.scene
+
+/// A scene. Holds a world and a clock. The play loop is not ported.
+pub struct Scene {
+    priv world: manim.world.World
+    priv time: f64
+}
+
+/// Empty scene at time 0. Does not run `construct`.
+pub fn Scene.new() -> Scene {
+    Scene { world: manim.world.World.new(), time: 0.0 }
+}
+
+/// Plays one animation. A list is a composition variant, added by WP-30, not a second `play`.
+/// Body is not ported.
+pub fn Scene.play(mut s: Scene, anim: manim.anim.Anim) -> () fails { manim.Error } {
+    let _ = s
+    let _ = anim
+    fail .Todo
+}
+
+/// Waits `duration` seconds. Python's default of 1 is not a parameter default. Body is not ported.
+pub fn Scene.wait(mut s: Scene, duration: f64) -> () fails { manim.Error } {
+    let _ = s
+    let _ = duration
+    fail .Todo
+}
+
+/// Adds one mob to the scene list, back to front. Body is not ported.
+pub fn Scene.add(mut s: Scene, id: manim.world.MobId) -> () fails { manim.Error } {
+    let _ = s
+    let _ = id
+    fail .Todo
+}
+
+/// Flags that still make sense, parsed with `cli.Command`. One parser. No second one.
+///
+/// Spellings are Python's (`config.py`). `-t` is `--transparent`, not preview.
+/// Preview is `Options.preview`: a window when `-w` is absent (`show_in_window = not write_file`).
+/// There is no preview flag. Do not invent one.
+@derive(cli.Command)
+pub struct Options {
+    /// Render the scene as a movie file. `-w`, `--write_file`.
+    @cli.Command(short: "w", long: "write_file", help: "Render the scene as a movie file")
+    pub write_file: bool = false
+    /// Save the last frame. `-s`, `--skip_animations`.
+    @cli.Command(short: "s", long: "skip_animations", help: "Save the last frame")
+    pub skip_animations: bool = false
+    /// Render at 480p. `-l`, `--low_quality`.
+    @cli.Command(short: "l", long: "low_quality", help: "Render at 480p")
+    pub low_quality: bool = false
+    /// Render at 720p. `-m`, `--medium_quality`.
+    @cli.Command(short: "m", long: "medium_quality", help: "Render at 720p")
+    pub medium_quality: bool = false
+    /// Render at 1080p. `--hd`.
+    @cli.Command(long: "hd", help: "Render at 1080p")
+    pub hd: bool = false
+    /// Render at 4k. `--uhd`.
+    @cli.Command(long: "uhd", help: "Render at 4k")
+    pub uhd: bool = false
+    /// Alpha channel. `-t`, `--transparent`. Not preview.
+    @cli.Command(short: "t", long: "transparent", help: "Render to a movie file with an alpha channel")
+    pub transparent: bool = false
+    /// Animation index, or `start,end`, as written. `-n`. Not parsed into two integers here.
+    @cli.Command(short: "n", long: "start_at_animation_number", help: "Start at an animation index, or start,end")
+    pub start_at_animation_number: Option<str> = .None
+    /// Resolution as `WxH`. `-r`. Default 1920x1080. Not split into numbers here.
+    @cli.Command(short: "r", long: "resolution", help: "Resolution, passed as WxH", default: "1920x1080")
+    pub resolution: str = "1920x1080"
+    /// Frame rate. `--fps`. Default 30.
+    @cli.Command(long: "fps", help: "Frame rate, as an integer", default: "30")
+    pub fps: u32 = 30
+    /// Background color. `-c`. Default `#333333`.
+    @cli.Command(short: "c", long: "color", help: "Background color", default: "#333333")
+    pub color: str = "#333333"
+    /// Output directory. `--video_dir`. Python's output path. Absent is `None`.
+    @cli.Command(long: "video_dir", help: "Directory to write video")
+    pub video_dir: Option<str> = .None
+    /// Movie or image file name. `--file_name`. Absent is `None`.
+    @cli.Command(long: "file_name", help: "Name for the movie or image file")
+    pub file_name: Option<str> = .None
+    /// One file per animation. `--subdivide`.
+    @cli.Command(long: "subdivide", help: "Write one file per animation")
+    pub subdivide: bool = false
+    /// Save as gif. `-i`, `--gif`.
+    @cli.Command(short: "i", long: "gif", help: "Save the video as gif")
+    pub gif: bool = false
+    /// ffmpeg codec. `--vcodec`. Default `libx264`.
+    @cli.Command(long: "vcodec", help: "Video codec to use with ffmpeg", default: "libx264")
+    pub vcodec: str = "libx264"
+    /// ffmpeg pixel format. `--pix_fmt`. Default `yuv420p`.
+    @cli.Command(long: "pix_fmt", help: "Pixel format for ffmpeg output", default: "yuv420p")
+    pub pix_fmt: str = "yuv420p"
+    /// Open the saved file when done. `-o`, `--open`. Not an output path.
+    @cli.Command(short: "o", long: "open", help: "Open the saved file once it is done")
+    pub open: bool = false
+}
+
+/// Python previews in a window when `-w` is absent. Not a flag.
+pub fn Options.preview(o: Options) -> bool {
+    !o.write_file
+}
+
+/// A scene registered for `manim.run`. The function is stored, so it returns `Result`.
+pub struct Registered {
+    /// Name passed to `manim.scene`.
+    pub name: str
+    /// Stored scene. Cannot `fail` or capture.
+    pub f: fn(mut Scene) -> Result<(), manim.Error>
+}
