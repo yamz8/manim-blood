@@ -155,14 +155,19 @@ checked against fixtures.
 No LaTeX, no Pango. Both are replaced by pure Blood, which also removes the subprocess cost.
 
 - **Tex**: the `math.tex` package parses and lays out LaTeX math into positioned glyphs, rules
-  and lines. Glyph outlines come from `text.font`. A math font (Latin Modern Math, GUST licence)
-  is fetched by a setup step and cached, not committed until its licence file is alongside it.
+  and lines. Glyph outlines were going to come from `text.font`. SP-3 (decision
+  `docs/decisions/sp3-tex-outlines.md`) found that Latin Modern Math is a CFF face and
+  `text.font` 0.1.0 only outlines TrueType `glyf`. Layout of the scene commands is usable.
+  Outlines and source spans are not. Do not start WP-42's path builder or `tex.part` until
+  that decision's blocker is cleared. A math font is fetched by a setup step and cached, not
+  committed until its licence file is alongside it.
 - **Text**: `text.font` outlines with our own line layout: cmap lookup, advances, kerning, line
   breaks, alignment. No complex shaping (no ligature or bidi support) in the first release.
   `t2c`, `t2f`, `t2s`, `t2w` and a subset of markup tags are supported.
-- **Substring to glyph mapping**: both layout paths are ours, so each glyph keeps its source byte
-  span. The Python's trick of encoding labels as colors and matching glyphs by Hungarian
-  assignment is not ported.
+- **Substring to glyph mapping**: the plan assumed each glyph would keep its source byte span.
+  SP-3 found that `PlacedItem.Glyph` has no span, and `PlacedItem.Text.byte_off` indexes
+  `MathBox.text`, not the caller source. The color-label matcher is still not ported. `tex.part`
+  waits on `math.tex` storing the token offset it already computes. Do not invent a matcher.
 - **Brace**: built from the math font's stretchy brace, not from `\underbrace`.
 - **TexText**: text layout with inline math segments laid out by `math.tex`.
 - **SVG**: the `svg` and `xml` packages provide XML events, `parse_path_d`, shape builders and
@@ -505,7 +510,7 @@ WP-25 → M1. Everything in phases 3 to 5 fans out from WP-14 and WP-23.
 | Blood changes under us (pre-alpha) | a toolchain update breaks the build | pin the toolchain version in the workspace; upgrade only between milestones with `blood rewrite` |
 | wgpu-native FFI harder than expected | SP-1 takes more than a day of agent time | fall back to reading frames through a thin C renderer shim with a narrow C API, still using the WGSL |
 | The arena API is too heavy to write scenes in | SP-2 or the first example port reads badly | SP-2: the arena holds. Decision 001 adjusted 2.2 to 2.4 before WP-13. Revisit only if an example port still reads badly |
-| `math.tex` coverage gaps | SP-3 command list | port fewer Tex features, or add the optional LaTeX subprocess package earlier |
+| `math.tex` coverage gaps | SP-3 command list | SP-3: scene math parses (85/184 symbol-count names; the misses are not scene math). The blocker is CFF outlines and missing source spans, recorded in `docs/decisions/sp3-tex-outlines.md`. Do not pull LaTeX forward for missing commands. LaTeX remains an owner install if outlines cannot come from `text.font` |
 | No complex text shaping | non-Latin text renders wrongly | bind HarfBuzz through FFI as a later package |
 | Pixel parity unreachable across drivers | WP-01 noise measurement is large | rely on data fixtures and draw tapes; use frames as a smoke check |
 | Enum-based animations and updaters block user extension | example ports need many `Custom` cases | widen `Args`, or revisit when Blood gains trait objects |
