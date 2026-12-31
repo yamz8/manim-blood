@@ -152,12 +152,12 @@ priv fn lerp_point(start: math.DVec3, end: math.DVec3, alpha: f64) -> math.DVec3
 }
 
 /// Python `get_norm`: square, add, then square root. Not a scaled hypot.
-priv fn norm(v: math.DVec3) -> f64 {
+priv fn path_norm(v: math.DVec3) -> f64 {
     std.f64.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
 }
 
 priv fn unit_or_out(axis: math.DVec3) -> math.DVec3 {
-    let n = norm(axis)
+    let n = path_norm(axis)
     if n == 0.0 {
         OUT
     } else {

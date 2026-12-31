@@ -5,7 +5,7 @@ of progress; do not rely on conversation history.
 
 States: `todo`, `running` (with branch name), `review`, `merged`, `blocked` (with reason).
 
-Last updated: 2026-12-31. Phase: 1. WP-10 and WP-11 merged. WP-12, WP-13a, WP-15, WP-24 running.
+Last updated: 2026-12-31. Phase: 1. WP-10, WP-11, WP-12 merged. WP-13a, WP-15, WP-24 running. Private helpers in `manim.math` must not share names across files.
 
 ## Owner decisions (PLAN.md section 7)
 
@@ -43,7 +43,7 @@ for the owner.
 |---|---|---|
 | WP-10 space_ops | merged | supervisor reran gates: 20 passed, lint 0. `zxz` is not a `math.EulerRot` variant; SciPy matches `Rz(c) * Rx(b) * Rz(a)`. Identity quaternion axis is NaN, matching Python |
 | WP-11 bezier | merged | supervisor reran gates: 21 passed, lint 0. Always uses the cubic-to-quadratic fallback, as section 2.9 requires. Worst solver error against scipy on the reported grid was 8.9e-16 |
-| WP-12 rate, paths, color | running (`wp-12-color`) | after WP-02 |
+| WP-12 rate, paths, color | merged | supervisor reran gates: 29 passed, lint 0. RGB interpolation is the square-root blend, not linear-light `color` package. Named colors are `manim.world.Rgba` |
 | WP-15 config and CLI | running (`wp-15-config`) | CLI flags already frozen in `manim.scene.Options`. This package adds TOML config, directories, and the file cache. Do not rewrite Options |
 | WP-13a world structure | running (`wp-13-structure`) | agreed split of XL WP-13: arena, family, records, bbox first. Transforms and positioning are WP-13b and are not started |
 | WP-24 output writers | running (`wp-24-out`) | after SP-4. PNG, ffmpeg, gif, transparent mov. Use `write_all`, not an unread `write_some` |
@@ -63,3 +63,4 @@ for the owner.
 - 2026-12-31: WP-01 merged (`64afe730`). Supervisor reran the dumper; the tree stayed clean. 89 math functions, 28 constructors, 14 frames.
 - 2026-12-31: WP-10 merged (`937501e2`). 20 tests passed. WP-13 split agreed: structure first (`wp-13-structure`), transforms later.
 - 2026-12-31: WP-11 merged (`080b0a09`). 21 tests passed. Cubic-to-quadratic is the home-made fallback, not fontTools. WP-24 started.
+- 2026-12-31: WP-12 merged (`32a9c174`). 29 tests passed on the branch. After the merge, private names in `manim.math` collided across files. Renamed them. Combined `blood test`: 60 passed.

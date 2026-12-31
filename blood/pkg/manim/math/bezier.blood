@@ -15,7 +15,7 @@ priv const INTERSECT_THRESHOLD: f64 = 1e-5
 priv const ROTATION_ATOL: f64 = 1e-8
 
 /// Binomial coefficient as an f64. Exact for the degrees a curve uses.
-priv fn choose(n: u64, k: u64) -> f64 {
+priv fn bz_choose(n: u64, k: u64) -> f64 {
     if k > n { return 0.0 }
     let kk = if k > n - k { n - k } else { k }
     let c = 1.0
@@ -36,7 +36,7 @@ priv fn pow_i(base: f64, exp: u64) -> f64 {
 }
 
 /// `sqrt(x^2 + y^2 + z^2)`, the same sum of squares as `get_norm`.
-priv fn norm(v: math.DVec3) -> f64 {
+priv fn bz_norm(v: math.DVec3) -> f64 {
     std.f64.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
 }
 
@@ -48,15 +48,15 @@ priv fn allclose(a: math.DVec3, b: math.DVec3) -> bool {
     isclose(a.x, b.x) && isclose(a.y, b.y) && isclose(a.z, b.z)
 }
 
-priv fn cross2d(a: math.DVec3, b: math.DVec3) -> f64 {
+priv fn bz_cross2d(a: math.DVec3, b: math.DVec3) -> f64 {
     a.x * b.y - a.y * b.x
 }
 
-priv fn coord(p: math.DVec3, dim: u64) -> f64 {
+priv fn bz_coord(p: math.DVec3, dim: u64) -> f64 {
     if dim == 0 { p.x } else if dim == 1 { p.y } else { p.z }
 }
 
-priv fn with_coord(p: math.DVec3, dim: u64, value: f64) -> math.DVec3 {
+priv fn with_bz_coord(p: math.DVec3, dim: u64, value: f64) -> math.DVec3 {
     if dim == 0 {
         math.DVec3.new(value, p.y, p.z)
     } else if dim == 1 {
@@ -66,7 +66,7 @@ priv fn with_coord(p: math.DVec3, dim: u64, value: f64) -> math.DVec3 {
     }
 }
 
-priv fn any_z(points: [math.DVec3]) -> bool {
+priv fn bz_any_z(points: [math.DVec3]) -> bool {
     for p in points {
         if p.z != 0.0 { return true }
     }
@@ -94,7 +94,7 @@ pub fn bezier(points: [math.DVec3], t: f64) -> math.DVec3 fails { manim.Error } 
     let degree = points.len() - 1
     let acc = math.DVec3.ZERO
     for k in 0..points.len() {
-        let weight = pow_i(1.0 - t, degree - k) * pow_i(t, k) * choose(degree, k)
+        let weight = pow_i(1.0 - t, degree - k) * pow_i(t, k) * bz_choose(degree, k)
         acc = acc.add(points[k].scale(weight))
     }
     acc
@@ -108,7 +108,7 @@ pub fn bezier_f64(points: [f64], t: f64) -> f64 fails { manim.Error } {
     let degree = points.len() - 1
     let acc = 0.0
     for k in 0..points.len() {
-        let weight = pow_i(1.0 - t, degree - k) * pow_i(t, k) * choose(degree, k)
+        let weight = pow_i(1.0 - t, degree - k) * pow_i(t, k) * bz_choose(degree, k)
         acc += weight * points[k]
     }
     acc
@@ -471,11 +471,11 @@ priv fn rhs_column(points: [math.DVec3], dim: u64, closed: bool) -> Vec<f64> {
     let num_handles = points.len() - 1
     let n = 2 * num_handles
     let rhs = Vec.filled(n, 0.0)
-    let first = coord(points[0], dim)
-    let last_point = coord(points[points.len() - 1], dim)
+    let first = bz_coord(points[0], dim)
+    let last_point = bz_coord(points[points.len() - 1], dim)
     rhs[0] = if closed { 2.0 * first } else { first }
     for k in 0..num_handles {
-        rhs[2 * k + 1] = 2.0 * coord(points[k + 1], dim)
+        rhs[2 * k + 1] = 2.0 * bz_coord(points[k + 1], dim)
     }
     rhs[n - 1] = if closed { 0.0 } else { last_point }
     rhs
@@ -517,8 +517,8 @@ pub fn get_smooth_cubic_bezier_handle_points(points: [math.DVec3]) -> (Vec<math.
             .None => fail .OutOfRange
         }
         for i in 0..num_handles {
-            h1[i] = with_coord(h1[i], dim, sol[2 * i])
-            h2[i] = with_coord(h2[i], dim, sol[2 * i + 1])
+            h1[i] = with_bz_coord(h1[i], dim, sol[2 * i])
+            h2[i] = with_bz_coord(h2[i], dim, sol[2 * i + 1])
         }
     }
     (h1, h2)
@@ -527,13 +527,13 @@ pub fn get_smooth_cubic_bezier_handle_points(points: [math.DVec3]) -> (Vec<math.
 /// Intersection of the line through `p0` along `v0` with the line through `p1`
 /// along `v1`. A denominator below `1e-5` becomes infinity, so the ratio is 0
 /// and the result is `p0`. The 3D branch is the least-squares parameter.
-priv fn find_intersection(p0: math.DVec3, v0: math.DVec3, p1: math.DVec3, v1: math.DVec3, is_3d: bool) -> math.DVec3 {
+priv fn bz_find_intersection(p0: math.DVec3, v0: math.DVec3, p1: math.DVec3, v1: math.DVec3, is_3d: bool) -> math.DVec3 {
     let numer = 0.0
     let denom = 0.0
     if !is_3d {
         let delta = p1.sub(p0)
-        numer = cross2d(v1, delta)
-        denom = cross2d(v1, v0)
+        numer = bz_cross2d(v1, delta)
+        denom = bz_cross2d(v1, v0)
     } else {
         let cp1 = v1.cross(p1.sub(p0))
         let cp2 = v1.cross(v0)
@@ -580,9 +580,9 @@ pub fn get_quadratic_approximation_of_cubic(a0: [math.DVec3], h0: [math.DVec3], 
         t1s[i] = t1
         let q_vec = handle1.sub(handle0.scale(2.0)).add(anchor0)
         let r_vec = anchor1.sub(handle1.scale(3.0)).add(handle0.scale(3.0)).sub(anchor0)
-        let aa = cross2d(q_vec, r_vec)
-        let bb = cross2d(t0, r_vec)
-        let cc = cross2d(t0, q_vec)
+        let aa = bz_cross2d(q_vec, r_vec)
+        let bb = bz_cross2d(t0, r_vec)
+        let cc = bz_cross2d(t0, q_vec)
         let disc = bb * bb - 4.0 * aa * cc
         let root = std.f64.sqrt(disc.abs())
         let ti_neg = inflection_root(aa, bb, cc, -root)
@@ -600,12 +600,12 @@ pub fn get_quadratic_approximation_of_cubic(a0: [math.DVec3], h0: [math.DVec3], 
         let d2 = anchor1.sub(handle1)
         tangents[i] = bezier([d0, d1, d2], t_mid)?
     }
-    let i0_3d = any_z(a0) || any_z(t0s) || any_z(mids) || any_z(tangents)
-    let i1_3d = any_z(a1) || any_z(t1s) || any_z(mids) || any_z(tangents)
+    let i0_3d = bz_any_z(a0) || bz_any_z(t0s) || bz_any_z(mids) || bz_any_z(tangents)
+    let i1_3d = bz_any_z(a1) || bz_any_z(t1s) || bz_any_z(mids) || bz_any_z(tangents)
     let out: Vec<math.DVec3> = []
     for i in 0..m {
-        let i0 = find_intersection(a0[i], t0s[i], mids[i], tangents[i], i0_3d)
-        let i1 = find_intersection(a1[i], t1s[i], mids[i], tangents[i], i1_3d)
+        let i0 = bz_find_intersection(a0[i], t0s[i], mids[i], tangents[i], i0_3d)
+        let i1 = bz_find_intersection(a1[i], t1s[i], mids[i], tangents[i], i1_3d)
         out.push(a0[i])
         out.push(i0)
         out.push(mids[i])
@@ -617,8 +617,8 @@ pub fn get_quadratic_approximation_of_cubic(a0: [math.DVec3], h0: [math.DVec3], 
 
 /// Angle from `v1` to `v2` in `[0, pi]`. A zero vector gives 0.
 priv fn angle_between(v1: math.DVec3, v2: math.DVec3) -> f64 {
-    let n1 = norm(v1)
-    let n2 = norm(v2)
+    let n1 = bz_norm(v1)
+    let n2 = bz_norm(v2)
     if n1 == 0.0 || n2 == 0.0 { return 0.0 }
     let cos_angle = v1.dot(v2) / (n1 * n2)
     let clipped = if cos_angle < -1.0 {
@@ -633,12 +633,12 @@ priv fn angle_between(v1: math.DVec3, v2: math.DVec3) -> f64 {
 
 /// Rotation taking `v1` to `v2`, matching `rotation_between_vectors`.
 priv fn rotation_between(v1: math.DVec3, v2: math.DVec3) -> math.DMat3 {
-    if norm(v1.sub(v2)) < ROTATION_ATOL {
+    if bz_norm(v1.sub(v2)) < ROTATION_ATOL {
         return math.DMat3.IDENTITY
     }
     let axis = v1.cross(v2)
-    let axis = if norm(axis) < ROTATION_ATOL { v1.cross(math.DVec3.X) } else { axis }
-    let axis = if norm(axis) < ROTATION_ATOL { v1.cross(math.DVec3.Y) } else { axis }
+    let axis = if bz_norm(axis) < ROTATION_ATOL { v1.cross(math.DVec3.X) } else { axis }
+    let axis = if bz_norm(axis) < ROTATION_ATOL { v1.cross(math.DVec3.Y) } else { axis }
     math.DMat3.from_axis_angle(axis, angle_between(v1, v2))
 }
 

@@ -84,11 +84,11 @@ priv fn as_vec4(q: math.DQuat) -> math.DVec4 {
 }
 
 /// Python `clip`. A NaN is unchanged, unlike a clamp that may rewrite it.
-priv fn clip(a: f64, lo: f64, hi: f64) -> f64 {
+priv fn so_clip(a: f64, lo: f64, hi: f64) -> f64 {
     if a < lo { lo } else if a > hi { hi } else { a }
 }
 
-priv fn coord(v: math.DVec3, axis: u64) -> f64 {
+priv fn so_coord(v: math.DVec3, axis: u64) -> f64 {
     if axis == 0 { v.x } else if axis == 1 { v.y } else { v.z }
 }
 
@@ -354,7 +354,7 @@ pub fn angle_between_vectors(v1: math.DVec3, v2: math.DVec3) -> f64 {
     let n2 = get_norm(v2)
     if n1 == 0.0 || n2 == 0.0 { return 0.0 }
     let cos_angle = v1.dot(v2) / (n1 * n2)
-    std.f64.acos(clip(cos_angle, -1.0, 1.0))
+    std.f64.acos(so_clip(cos_angle, -1.0, 1.0))
 }
 
 /// Python `project_along_vector`.
@@ -524,7 +524,7 @@ priv fn ray_ratio(
     numer / denom
 }
 
-priv fn any_z(vs: [math.DVec3]) -> bool {
+priv fn so_any_z(vs: [math.DVec3]) -> bool {
     for v in vs {
         if v.z != 0.0 { return true }
     }
@@ -564,7 +564,7 @@ pub fn find_intersections(
     if p0.len() != v0.len() || p0.len() != p1.len() || p0.len() != v1.len() {
         fail .Length
     }
-    let is_3d = any_z(p0) || any_z(v0) || any_z(p1) || any_z(v1)
+    let is_3d = so_any_z(p0) || so_any_z(v0) || so_any_z(p1) || so_any_z(v1)
     let out: Vec<math.DVec3> = []
     for i in 0..p0.len() {
         let ratio = ray_ratio(p0[i], v0[i], p1[i], v1[i], is_3d, options.threshold)
@@ -651,8 +651,8 @@ pub fn boxes_are_disjoint(mins: [math.DVec3], maxs: [math.DVec3]) -> bool fails 
         order.push(i)
     }
     order.sort_by { a, b =>
-        let ka = coord(mins[a], axis)
-        let kb = coord(mins[b], axis)
+        let ka = so_coord(mins[a], axis)
+        let kb = so_coord(mins[b], axis)
         if ka < kb { .Less } else if ka > kb { .Greater } else { .Equal }
     }
     let sorted_mins: Vec<math.DVec3> = []
@@ -665,7 +665,7 @@ pub fn boxes_are_disjoint(mins: [math.DVec3], maxs: [math.DVec3]) -> bool fails 
     for index in 0..n {
         let low = sorted_mins[index]
         let high = sorted_maxs[index]
-        while coord(sorted_maxs[first], axis) <= coord(low, axis) {
+        while so_coord(sorted_maxs[first], axis) <= so_coord(low, axis) {
             first += 1
         }
         for other in first..index {
