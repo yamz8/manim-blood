@@ -1,0 +1,111 @@
+namespace sp1.shader
+
+// The spike's copy of renderer/shader_source.py: `#INSERT`, then the three generated markers.
+// Not the library preprocessor. It only has to feed fill.wgsl and stroke.wgsl.
+
+pub fn data_layout() -> str {
+    "const DATA_STRIDE: u32 = 10u;\nconst DATA_OFFSET_point: u32 = 0u;\nconst DATA_OFFSET_stroke_rgba: u32 = 3u;\nconst DATA_OFFSET_stroke_width: u32 = 7u;\nconst DATA_OFFSET_subpath_range: u32 = 8u;"
+}
+
+pub fn uniform_block() -> str {
+    """
+    is_fixed_in_frame: f32,
+    shading: vec3f,
+    clip_plane0: vec4f,
+    clip_plane1: vec4f,
+    clip_plane2: vec4f,
+    clip_plane3: vec4f,
+    anti_alias_width: f32,
+    joint_roundness: f32,
+    flat_stroke: f32,
+    stroke_width_in_scene_units: f32,
+    unit_normal: vec3f,
+    fill_rgba: vec4f,
+    fill_rgba_end: vec4f,
+    gradient_start: vec3f,
+    gradient_end: vec3f,
+    fill_border_width: f32,
+"""
+}
+
+fn expand(source: str, files: std.Map<str, str>, depth: u64) -> Result<str, str> {
+    if depth > 8 { return .Err("shader insert nested too deep") }
+    let out = ""
+    for line in source.lines() {
+        if line.starts_with("#INSERT ") && line.ends_with(".wgsl") {
+            let name = line[8..line.len()].clone()
+            let lookup = try { files.get(name)? }
+            let body = match lookup {
+                .Ok(text) => text
+                .Err(_) => return .Err("missing shader insert $name")
+            }
+            match expand(body, files, depth + 1) {
+                .Ok(text) => {
+                    out.push(text)
+                    if !out.ends_with("\n") { out.push("\n") }
+                }
+                .Err(e) => return .Err(e)
+            }
+        } else {
+            out.push(line)
+            out.push("\n")
+        }
+    }
+    .Ok(out)
+}
+
+pub fn assemble(source: str, files: std.Map<str, str>) -> Result<str, str> {
+    match expand(source, files, 0) {
+        .Ok(text) => {
+            let laid = text.replace("// DATA_LAYOUT", data_layout())
+            let uniformed = laid.replace("// MOBJECT_UNIFORMS", uniform_block())
+            .Ok(uniformed.replace("// TEXTURES", ""))
+        }
+        .Err(e) => .Err(e)
+    }
+}
+
+pub const BORDER_DECL: str = "const IS_FILL_BORDER: bool = false;"
+
+pub fn border_source(stroke: str) -> Result<str, str> {
+    if !stroke.contains(BORDER_DECL) {
+        return .Err("stroke.wgsl no longer declares the fill-border constant")
+    }
+    .Ok(stroke.replace(BORDER_DECL, "const IS_FILL_BORDER: bool = true;"))
+}
+
+fn rooted(root: str, rel: str) -> str {
+    if root == "." { rel } else { std.path.join(root, rel) }
+}
+
+pub fn load_inserts(root: str) -> std.Map<str, str> needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let names = [
+        "mobject_uniforms.wgsl",
+        "frame_uniforms.wgsl",
+        "read_data.wgsl",
+        "project_point.wgsl",
+        "fill_color.wgsl",
+        "finalize_color.wgsl",
+        "clip_test.wgsl",
+        "frame_units.wgsl",
+    ]
+    let files = std.Map.new<str, str>()
+    for name in names {
+        let path = rooted(root, "shaders/inserts/${name.clone()}")
+        let text = std.sys.Fs.read_text(path)?
+        files.insert(name.clone(), move text)
+    }
+    files
+}
+
+pub fn load_shader(root: str, name: str) -> str needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    std.sys.Fs.read_text(rooted(root, "shaders/$name"))?
+}
+
+pub fn write_generated(root: str, fill: str, stroke: str, border: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let dir = rooted(root, "generated")
+    std.sys.Fs.make_dir_all(dir)?
+    std.sys.write_text(std.path.join(dir, "fill.wgsl"), fill)?
+    std.sys.write_text(std.path.join(dir, "stroke.wgsl"), stroke)?
+    std.sys.write_text(std.path.join(dir, "border.wgsl"), border)?
+}

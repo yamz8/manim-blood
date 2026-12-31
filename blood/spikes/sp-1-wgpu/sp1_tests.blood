@@ -1,0 +1,84 @@
+namespace sp1
+
+test "descriptor layouts match webgpu.h" {
+    provide { sp1.wgpu.Wgpu } {
+        let mismatch = sp1.wgpu.layout_mismatches()
+        assert mismatch.len() == 0
+    }
+}
+
+priv fn record_f32(bytes: [u8], at: u64) -> f32 {
+    let b0 = bytes[at].to_u32()
+    let b1 = bytes[at + 1].to_u32()
+    let b2 = bytes[at + 2].to_u32()
+    let b3 = bytes[at + 3].to_u32()
+    std.f32.from_bits(b0 | (b1 << 8) | (b2 << 16) | (b3 << 24))
+}
+
+test "circle records are an odd closed subpath" {
+    let bytes = sp1.pack.records()
+    assert bytes.len() == sp1.pack.RECORD_BYTES
+    let x0 = record_f32(bytes.view_of(), 0)
+    let y0 = record_f32(bytes.view_of(), 4)
+    let last = (sp1.pack.POINTS - 1) * 40
+    let xn = record_f32(bytes.view_of(), last)
+    let yn = record_f32(bytes.view_of(), last + 4)
+    assert x0 == xn
+    assert y0 == yn
+    let back = record_f32(bytes.view_of(), 32)
+    let on = record_f32(bytes.view_of(), 36)
+    assert back == 0.0
+    assert on == 16.0
+}
+
+test "preprocessor keeps the unchanged shaders and fills the markers" {
+    provide { std.sys.Host } {
+        let found = sp1.draw.find_root()?
+        let root = match found {
+            .Ok(root) => root
+            .Err(text) => {
+                std.sys.Stdio.eprintln(text)
+                assert false
+                ""
+            }
+        }
+        let fill = sp1.shader.load_shader(root, "fill.wgsl")?
+        assert fill.contains("#INSERT read_data.wgsl")
+        let inserts = sp1.shader.load_inserts(root)?
+        match sp1.shader.assemble(fill, inserts) {
+            .Err(text) => {
+                std.sys.Stdio.eprintln(text)
+                assert false
+            }
+            .Ok(assembled) => {
+                assert assembled.contains("const DATA_STRIDE: u32 = 10u;")
+                assert assembled.contains("fn vs_main")
+                assert !assembled.contains("#INSERT")
+                assert !assembled.contains("// DATA_LAYOUT")
+            }
+        }
+    }
+}
+
+test "offscreen stencil fill reads back a stroked circle" {
+    provide { std.sys.Host, sp1.wgpu.Wgpu } {
+        let root = sp1.draw.find_root()?
+        match root {
+            .Err(_) => assert false
+            .Ok(root) => {
+                let rendered = sp1.draw.render(root)?
+                match rendered {
+                    .Ok(report) => {
+                        assert report.storage_align != 0
+                        assert report.uniform_align != 0
+                        assert report.center.starts_with("32,110,214")
+                    }
+                    .Err(text) => {
+                        std.sys.Stdio.eprintln(text)
+                        assert false
+                    }
+                }
+            }
+        }
+    }
+}

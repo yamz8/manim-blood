@@ -1,0 +1,20 @@
+/// Throwaway SP-1: Blood drives wgpu-native v29 offscreen.
+/// `BLOOD_CC` must be the wgpu-clang wrapper. Do not commit a machine path.
+Package {
+    name: "sp1"
+    entry: "sp1.main"
+    caps: [.Fs, .Stdio, .Env]
+    test_caps: [.Fs, .Stdio, .Env]
+    deps: [
+        Dep { name: "image", source: .Blood }
+    ]
+    ffi: .Some { value: Ffi {
+        symbols: ["wgpu*", "sp1_*"]
+        linux: Link {
+            c_sources: ["shim.c"]
+            c_flags: ["-std=c11", "-pthread", "-Wno-unused-command-line-argument"]
+            libs: ["wgpu_native"]
+            ld_flags: ["-pthread"]
+        }
+    } }
+}
