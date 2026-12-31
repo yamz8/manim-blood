@@ -5,7 +5,7 @@ of progress; do not rely on conversation history.
 
 States: `todo`, `running` (with branch name), `review`, `merged`, `blocked` (with reason).
 
-Last updated: 2026-12-31. Phase: 0. SP-3, SP-5 and WP-02 running. SP-1, SP-2, SP-4, SP-6 merged. Section 2.1 is a go.
+Last updated: 2026-12-31. Phase: 0. SP-3, WP-01, WP-02, WP-03 running. SP-1 through SP-6 merged except SP-3. Section 2.1 is a go.
 
 ## Owner decisions (PLAN.md section 7)
 
@@ -17,7 +17,7 @@ Last updated: 2026-12-31. Phase: 0. SP-3, SP-5 and WP-02 running. SP-1, SP-2, SP
 | 3 | TeX through `math.tex`, no LaTeX | recommended, not confirmed |
 | 4 | Scene API: explicit `World` and `MobId` | proceeding, amended by decision 001 after SP-2 |
 | 5 | Drop embed and InteractiveScene; watch and re-render | recommended, not confirmed |
-| 6 | Install the Python build in a uv venv for references | recommended, not confirmed |
+| 6 | Install the Python build in a uv venv for references | done: Python 3.14 venv, no system packages |
 | 7 | Tier 5 order | recommended, not confirmed |
 
 Work proceeds on recommendations. Anything that installs software on the owner's machine waits
@@ -31,9 +31,9 @@ for the owner.
 | SP-2 arena prototype | merged | supervisor reran gates (10 passed). Arena holds. Decision 001: `duplicate` not `copy`, updater returns `Result`, `.animate` takes `(mut World, MobId)` |
 | SP-3 math.tex + text.font outlines | running (`sp-3-tex`) | Latin Modern Math 1.959 and its GUST licence are cached locally, not committed |
 | SP-4 ffmpeg pipe both ways | merged | supervisor reran `blood test` (4 passed), `blood check`, and `blood lint`. 1080p30 RGBA round trip: 90 frames, 746,496,000 decoded bytes, write 1879 ms. `write_all` drains captured pipes; `write_some` with an unread stdout stalls |
-| SP-5 Python reference runs here | running (`sp-5-python`) | uv venv is in scope; no system package install |
+| SP-5 Python reference runs here | merged | supervisor recaptured Fills headless; byte-identical to the cached frame (`bb90b466…`). 14 no-text scenes captured. Text and TeX scenes need `latex` or were not no-text. Run-to-run difference on this GPU is 0 |
 | SP-6 hot reload | merged (`e39438c3`) | usable in-process: body edit keeps the hot-box index, layout change rejects it; WP-55 should hot-reload, not restart |
-| WP-01 fixtures and reference capture | todo | after SP-5 |
+| WP-01 fixtures and reference capture | running (`wp-01-fixtures`) | after SP-5. Same-renderer noise is 0; do not invent a cross-driver tolerance |
 | WP-02 scaffold and frozen interfaces | running (`wp-02-scaffold`) | after SP-2 and decision 001. Todo bodies only; do not port behavior |
 | WP-03 contracts.md | running (`wp-03-contracts`) | after SP-1. Docs only; cross-check the spike's packing, do not change it |
 
@@ -49,3 +49,4 @@ All `todo`. Add a row here when a package is started.
 - 2026-12-31: SP-4 merged (`92b9c435`). Supervisor reran the gates: 4 tests passed, 1080p30 round trip in 1879 ms write / 2790 ms finish.
 - 2026-12-31: SP-2 merged. Decision 001 amends sections 2.2 to 2.4 before WP-13. `duplicate`, `Result` updaters, inline `.animate`.
 - 2026-12-31: SP-1 merged (`00ef4b21`). Section 2.1 is a go. Supervisor reran the GPU test (4 passed) and viewed the PNG. WP-02 and WP-03 started.
+- 2026-12-31: SP-5 merged (`fc34926c`). Python 3.14 venv captures no-text scenes headless. Supervisor recaptured Fills; byte-identical. WP-01 started.
