@@ -1,0 +1,2456 @@
+{
+  "functions": [
+    {
+      "cases": [
+        {
+          "args": {
+            "color": "#000000"
+          },
+          "label": "BLACK",
+          "result": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "args": {
+            "color": "#58C4DD"
+          },
+          "label": "BLUE",
+          "result": [
+            0.34509803921568627,
+            0.7686274509803922,
+            0.8666666666666667
+          ]
+        },
+        {
+          "args": {
+            "color": "#1C758A"
+          },
+          "label": "BLUE_E",
+          "result": [
+            0.10980392156862745,
+            0.4588235294117647,
+            0.5411764705882353
+          ]
+        },
+        {
+          "args": {
+            "color": "#83C167"
+          },
+          "label": "GREEN",
+          "result": [
+            0.5137254901960784,
+            0.7568627450980392,
+            0.403921568627451
+          ]
+        },
+        {
+          "args": {
+            "color": "#DDDDDD"
+          },
+          "label": "GREY_A",
+          "result": [
+            0.8666666666666667,
+            0.8666666666666667,
+            0.8666666666666667
+          ]
+        },
+        {
+          "args": {
+            "color": "#BBBBBB"
+          },
+          "label": "GREY_B",
+          "result": [
+            0.7333333333333333,
+            0.7333333333333333,
+            0.7333333333333333
+          ]
+        },
+        {
+          "args": {
+            "color": "#888888"
+          },
+          "label": "GREY_C",
+          "result": [
+            0.5333333333333333,
+            0.5333333333333333,
+            0.5333333333333333
+          ]
+        },
+        {
+          "args": {
+            "color": "#FC6255"
+          },
+          "label": "RED",
+          "result": [
+            0.9882352941176471,
+            0.3843137254901961,
+            0.3333333333333333
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFFFF"
+          },
+          "label": "WHITE",
+          "result": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFF00"
+          },
+          "label": "YELLOW",
+          "result": [
+            1.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "args": {
+            "color": "Color('red')"
+          },
+          "label": "colour_Color_red",
+          "result": [
+            1.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "args": {
+            "color": "Color('#58C4DD')"
+          },
+          "label": "colour_Color_BLUE_hex",
+          "result": [
+            0.3450980392156864,
+            0.7686274509803922,
+            0.8666666666666667
+          ]
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "color_to_rgb",
+      "source": "manimlib/utils/color.py:22"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "color": "#000000"
+          },
+          "label": "BLACK_alpha1",
+          "result": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#000000"
+          },
+          "label": "BLACK_alpha0.5",
+          "result": [
+            0.0,
+            0.0,
+            0.0,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#58C4DD"
+          },
+          "label": "BLUE_alpha1",
+          "result": [
+            0.34509803921568627,
+            0.7686274509803922,
+            0.8666666666666667,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#58C4DD"
+          },
+          "label": "BLUE_alpha0.5",
+          "result": [
+            0.34509803921568627,
+            0.7686274509803922,
+            0.8666666666666667,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#1C758A"
+          },
+          "label": "BLUE_E_alpha1",
+          "result": [
+            0.10980392156862745,
+            0.4588235294117647,
+            0.5411764705882353,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#1C758A"
+          },
+          "label": "BLUE_E_alpha0.5",
+          "result": [
+            0.10980392156862745,
+            0.4588235294117647,
+            0.5411764705882353,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#83C167"
+          },
+          "label": "GREEN_alpha1",
+          "result": [
+            0.5137254901960784,
+            0.7568627450980392,
+            0.403921568627451,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#83C167"
+          },
+          "label": "GREEN_alpha0.5",
+          "result": [
+            0.5137254901960784,
+            0.7568627450980392,
+            0.403921568627451,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#DDDDDD"
+          },
+          "label": "GREY_A_alpha1",
+          "result": [
+            0.8666666666666667,
+            0.8666666666666667,
+            0.8666666666666667,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#DDDDDD"
+          },
+          "label": "GREY_A_alpha0.5",
+          "result": [
+            0.8666666666666667,
+            0.8666666666666667,
+            0.8666666666666667,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#BBBBBB"
+          },
+          "label": "GREY_B_alpha1",
+          "result": [
+            0.7333333333333333,
+            0.7333333333333333,
+            0.7333333333333333,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#BBBBBB"
+          },
+          "label": "GREY_B_alpha0.5",
+          "result": [
+            0.7333333333333333,
+            0.7333333333333333,
+            0.7333333333333333,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#888888"
+          },
+          "label": "GREY_C_alpha1",
+          "result": [
+            0.5333333333333333,
+            0.5333333333333333,
+            0.5333333333333333,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#888888"
+          },
+          "label": "GREY_C_alpha0.5",
+          "result": [
+            0.5333333333333333,
+            0.5333333333333333,
+            0.5333333333333333,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#FC6255"
+          },
+          "label": "RED_alpha1",
+          "result": [
+            0.9882352941176471,
+            0.3843137254901961,
+            0.3333333333333333,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#FC6255"
+          },
+          "label": "RED_alpha0.5",
+          "result": [
+            0.9882352941176471,
+            0.3843137254901961,
+            0.3333333333333333,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFFFF"
+          },
+          "label": "WHITE_alpha1",
+          "result": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#FFFFFF"
+          },
+          "label": "WHITE_alpha0.5",
+          "result": [
+            1.0,
+            1.0,
+            1.0,
+            0.5
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFF00"
+          },
+          "label": "YELLOW_alpha1",
+          "result": [
+            1.0,
+            1.0,
+            0.0,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color": "#FFFF00"
+          },
+          "label": "YELLOW_alpha0.5",
+          "result": [
+            1.0,
+            1.0,
+            0.0,
+            0.5
+          ]
+        }
+      ],
+      "defaults": {
+        "alpha": 1.0
+      },
+      "kind": "math",
+      "name": "color_to_rgba",
+      "source": "manimlib/utils/color.py:31"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "rgb": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "label": "zero",
+          "result": {
+            "hex": "#000000",
+            "rgb": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "args": {
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "label": "white",
+          "result": {
+            "hex": "#FFFFFF",
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "args": {
+            "rgb": [
+              0.34509803921568627,
+              0.7686274509803922,
+              0.8666666666666667
+            ]
+          },
+          "label": "blue_hex_channels",
+          "result": {
+            "hex": "#58C4DD",
+            "rgb": [
+              0.3450980392156864,
+              0.7686274509803922,
+              0.8666666666666667
+            ]
+          }
+        },
+        {
+          "args": {
+            "rgb": [
+              1.2,
+              0.0,
+              0.0
+            ]
+          },
+          "label": "over",
+          "result": {
+            "hex": "#FFFFFF",
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "args": {
+            "rgb": [
+              -0.1,
+              0.5,
+              0.5
+            ]
+          },
+          "label": "negative",
+          "result": {
+            "hex": "#FFFFFF",
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "rgb_to_color",
+      "source": "manimlib/utils/color.py:35"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "rgba": [
+              0.0,
+              0.0,
+              0.0,
+              0.5
+            ]
+          },
+          "label": "zero",
+          "result": {
+            "hex": "#000000",
+            "rgb": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "args": {
+            "rgba": [
+              1.0,
+              1.0,
+              1.0,
+              0.5
+            ]
+          },
+          "label": "white",
+          "result": {
+            "hex": "#FFFFFF",
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "args": {
+            "rgba": [
+              0.34509803921568627,
+              0.7686274509803922,
+              0.8666666666666667,
+              0.5
+            ]
+          },
+          "label": "blue_hex_channels",
+          "result": {
+            "hex": "#58C4DD",
+            "rgb": [
+              0.3450980392156864,
+              0.7686274509803922,
+              0.8666666666666667
+            ]
+          }
+        },
+        {
+          "args": {
+            "rgba": [
+              1.2,
+              0.0,
+              0.0,
+              0.5
+            ]
+          },
+          "label": "over",
+          "result": {
+            "hex": "#FFFFFF",
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "args": {
+            "rgba": [
+              -0.1,
+              0.5,
+              0.5,
+              0.5
+            ]
+          },
+          "label": "negative",
+          "result": {
+            "hex": "#FFFFFF",
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "rgba_to_color",
+      "source": "manimlib/utils/color.py:42"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "rgb": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "label": "zero",
+          "result": "#000000"
+        },
+        {
+          "args": {
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "label": "white",
+          "result": "#FFFFFF"
+        },
+        {
+          "args": {
+            "rgb": [
+              0.34509803921568627,
+              0.7686274509803922,
+              0.8666666666666667
+            ]
+          },
+          "label": "blue_hex_channels",
+          "result": "#58C4DD"
+        },
+        {
+          "args": {
+            "rgb": [
+              1.2,
+              0.0,
+              0.0
+            ]
+          },
+          "label": "over",
+          "result": "#1320000"
+        },
+        {
+          "args": {
+            "rgb": [
+              -0.1,
+              0.5,
+              0.5
+            ]
+          },
+          "label": "negative",
+          "result": "#-197F7F"
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "rgb_to_hex",
+      "source": "manimlib/utils/color.py:46"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "hex_code": "#000000"
+          },
+          "label": "BLACK",
+          "result": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#000000"
+          },
+          "label": "BLACK_lower",
+          "result": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#58C4DD"
+          },
+          "label": "BLUE",
+          "result": [
+            0.34509803921568627,
+            0.7686274509803922,
+            0.8666666666666667
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#58c4dd"
+          },
+          "label": "BLUE_lower",
+          "result": [
+            0.34509803921568627,
+            0.7686274509803922,
+            0.8666666666666667
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#1C758A"
+          },
+          "label": "BLUE_E",
+          "result": [
+            0.10980392156862745,
+            0.4588235294117647,
+            0.5411764705882353
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#1c758a"
+          },
+          "label": "BLUE_E_lower",
+          "result": [
+            0.10980392156862745,
+            0.4588235294117647,
+            0.5411764705882353
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#83C167"
+          },
+          "label": "GREEN",
+          "result": [
+            0.5137254901960784,
+            0.7568627450980392,
+            0.403921568627451
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#83c167"
+          },
+          "label": "GREEN_lower",
+          "result": [
+            0.5137254901960784,
+            0.7568627450980392,
+            0.403921568627451
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#DDDDDD"
+          },
+          "label": "GREY_A",
+          "result": [
+            0.8666666666666667,
+            0.8666666666666667,
+            0.8666666666666667
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#dddddd"
+          },
+          "label": "GREY_A_lower",
+          "result": [
+            0.8666666666666667,
+            0.8666666666666667,
+            0.8666666666666667
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#BBBBBB"
+          },
+          "label": "GREY_B",
+          "result": [
+            0.7333333333333333,
+            0.7333333333333333,
+            0.7333333333333333
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#bbbbbb"
+          },
+          "label": "GREY_B_lower",
+          "result": [
+            0.7333333333333333,
+            0.7333333333333333,
+            0.7333333333333333
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#888888"
+          },
+          "label": "GREY_C",
+          "result": [
+            0.5333333333333333,
+            0.5333333333333333,
+            0.5333333333333333
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#888888"
+          },
+          "label": "GREY_C_lower",
+          "result": [
+            0.5333333333333333,
+            0.5333333333333333,
+            0.5333333333333333
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#FC6255"
+          },
+          "label": "RED",
+          "result": [
+            0.9882352941176471,
+            0.3843137254901961,
+            0.3333333333333333
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#fc6255"
+          },
+          "label": "RED_lower",
+          "result": [
+            0.9882352941176471,
+            0.3843137254901961,
+            0.3333333333333333
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#FFFFFF"
+          },
+          "label": "WHITE",
+          "result": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#ffffff"
+          },
+          "label": "WHITE_lower",
+          "result": [
+            1.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#FFFF00"
+          },
+          "label": "YELLOW",
+          "result": [
+            1.0,
+            1.0,
+            0.0
+          ]
+        },
+        {
+          "args": {
+            "hex_code": "#ffff00"
+          },
+          "label": "YELLOW_lower",
+          "result": [
+            1.0,
+            1.0,
+            0.0
+          ]
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "hex_to_rgb",
+      "source": "manimlib/utils/color.py:50"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "color": "#000000"
+          },
+          "label": "BLACK",
+          "result": {
+            "hex": "#FFFFFF",
+            "rgb": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#58C4DD"
+          },
+          "label": "BLUE",
+          "result": {
+            "hex": "#A73B22",
+            "rgb": [
+              0.6549019607843138,
+              0.231372549019608,
+              0.1333333333333332
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#1C758A"
+          },
+          "label": "BLUE_E",
+          "result": {
+            "hex": "#E38A75",
+            "rgb": [
+              0.8901960784313727,
+              0.5411764705882354,
+              0.45882352941176463
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#83C167"
+          },
+          "label": "GREEN",
+          "result": {
+            "hex": "#7C3E98",
+            "rgb": [
+              0.4862745098039213,
+              0.2431372549019608,
+              0.596078431372549
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#DDDDDD"
+          },
+          "label": "GREY_A",
+          "result": {
+            "hex": "#222222",
+            "rgb": [
+              0.1333333333333333,
+              0.1333333333333333,
+              0.1333333333333333
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#BBBBBB"
+          },
+          "label": "GREY_B",
+          "result": {
+            "hex": "#444444",
+            "rgb": [
+              0.2666666666666667,
+              0.2666666666666667,
+              0.2666666666666667
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#888888"
+          },
+          "label": "GREY_C",
+          "result": {
+            "hex": "#777777",
+            "rgb": [
+              0.4666666666666667,
+              0.4666666666666667,
+              0.4666666666666667
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#FC6255"
+          },
+          "label": "RED",
+          "result": {
+            "hex": "#039DAA",
+            "rgb": [
+              0.0117647058823529,
+              0.6156862745098042,
+              0.6666666666666667
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#FFFFFF"
+          },
+          "label": "WHITE",
+          "result": {
+            "hex": "#000000",
+            "rgb": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        },
+        {
+          "args": {
+            "color": "#FFFF00"
+          },
+          "label": "YELLOW",
+          "result": {
+            "hex": "#0000FF",
+            "rgb": [
+              0.0,
+              0.0,
+              1.0
+            ]
+          }
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "invert_color",
+      "source": "manimlib/utils/color.py:54"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "color": "#000000"
+          },
+          "label": "BLACK",
+          "result": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "args": {
+            "color": "#58C4DD"
+          },
+          "label": "BLUE",
+          "result": [
+            88,
+            196,
+            221
+          ]
+        },
+        {
+          "args": {
+            "color": "#1C758A"
+          },
+          "label": "BLUE_E",
+          "result": [
+            28,
+            117,
+            138
+          ]
+        },
+        {
+          "args": {
+            "color": "#83C167"
+          },
+          "label": "GREEN",
+          "result": [
+            131,
+            193,
+            103
+          ]
+        },
+        {
+          "args": {
+            "color": "#DDDDDD"
+          },
+          "label": "GREY_A",
+          "result": [
+            221,
+            221,
+            221
+          ]
+        },
+        {
+          "args": {
+            "color": "#BBBBBB"
+          },
+          "label": "GREY_B",
+          "result": [
+            187,
+            187,
+            187
+          ]
+        },
+        {
+          "args": {
+            "color": "#888888"
+          },
+          "label": "GREY_C",
+          "result": [
+            136,
+            136,
+            136
+          ]
+        },
+        {
+          "args": {
+            "color": "#FC6255"
+          },
+          "label": "RED",
+          "result": [
+            252,
+            98,
+            85
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFFFF"
+          },
+          "label": "WHITE",
+          "result": [
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFF00"
+          },
+          "label": "YELLOW",
+          "result": [
+            255,
+            255,
+            0
+          ]
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "color_to_int_rgb",
+      "source": "manimlib/utils/color.py:58"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "color": "#000000"
+          },
+          "label": "BLACK_opacity1",
+          "result": [
+            0,
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#000000",
+            "opacity": 0.5
+          },
+          "label": "BLACK_opacity0.5",
+          "result": [
+            0,
+            0,
+            0,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#58C4DD"
+          },
+          "label": "BLUE_opacity1",
+          "result": [
+            88,
+            196,
+            221,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#58C4DD",
+            "opacity": 0.5
+          },
+          "label": "BLUE_opacity0.5",
+          "result": [
+            88,
+            196,
+            221,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#1C758A"
+          },
+          "label": "BLUE_E_opacity1",
+          "result": [
+            28,
+            117,
+            138,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#1C758A",
+            "opacity": 0.5
+          },
+          "label": "BLUE_E_opacity0.5",
+          "result": [
+            28,
+            117,
+            138,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#83C167"
+          },
+          "label": "GREEN_opacity1",
+          "result": [
+            131,
+            193,
+            103,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#83C167",
+            "opacity": 0.5
+          },
+          "label": "GREEN_opacity0.5",
+          "result": [
+            131,
+            193,
+            103,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#DDDDDD"
+          },
+          "label": "GREY_A_opacity1",
+          "result": [
+            221,
+            221,
+            221,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#DDDDDD",
+            "opacity": 0.5
+          },
+          "label": "GREY_A_opacity0.5",
+          "result": [
+            221,
+            221,
+            221,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#BBBBBB"
+          },
+          "label": "GREY_B_opacity1",
+          "result": [
+            187,
+            187,
+            187,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#BBBBBB",
+            "opacity": 0.5
+          },
+          "label": "GREY_B_opacity0.5",
+          "result": [
+            187,
+            187,
+            187,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#888888"
+          },
+          "label": "GREY_C_opacity1",
+          "result": [
+            136,
+            136,
+            136,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#888888",
+            "opacity": 0.5
+          },
+          "label": "GREY_C_opacity0.5",
+          "result": [
+            136,
+            136,
+            136,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#FC6255"
+          },
+          "label": "RED_opacity1",
+          "result": [
+            252,
+            98,
+            85,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#FC6255",
+            "opacity": 0.5
+          },
+          "label": "RED_opacity0.5",
+          "result": [
+            252,
+            98,
+            85,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFFFF"
+          },
+          "label": "WHITE_opacity1",
+          "result": [
+            255,
+            255,
+            255,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFFFF",
+            "opacity": 0.5
+          },
+          "label": "WHITE_opacity0.5",
+          "result": [
+            255,
+            255,
+            255,
+            127
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFF00"
+          },
+          "label": "YELLOW_opacity1",
+          "result": [
+            255,
+            255,
+            0,
+            255
+          ]
+        },
+        {
+          "args": {
+            "color": "#FFFF00",
+            "opacity": 0.5
+          },
+          "label": "YELLOW_opacity0.5",
+          "result": [
+            255,
+            255,
+            0,
+            127
+          ]
+        }
+      ],
+      "defaults": {
+        "opacity": 1.0
+      },
+      "kind": "math",
+      "name": "color_to_int_rgba",
+      "source": "manimlib/utils/color.py:62"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "color": "#000000"
+          },
+          "label": "BLACK",
+          "result": "#000000"
+        },
+        {
+          "args": {
+            "color": "#58C4DD"
+          },
+          "label": "BLUE",
+          "result": "#58C4DD"
+        },
+        {
+          "args": {
+            "color": "#1C758A"
+          },
+          "label": "BLUE_E",
+          "result": "#1C758A"
+        },
+        {
+          "args": {
+            "color": "#83C167"
+          },
+          "label": "GREEN",
+          "result": "#83C167"
+        },
+        {
+          "args": {
+            "color": "#DDDDDD"
+          },
+          "label": "GREY_A",
+          "result": "#DDDDDD"
+        },
+        {
+          "args": {
+            "color": "#BBBBBB"
+          },
+          "label": "GREY_B",
+          "result": "#BBBBBB"
+        },
+        {
+          "args": {
+            "color": "#888888"
+          },
+          "label": "GREY_C",
+          "result": "#888888"
+        },
+        {
+          "args": {
+            "color": "#FC6255"
+          },
+          "label": "RED",
+          "result": "#FC6255"
+        },
+        {
+          "args": {
+            "color": "#FFFFFF"
+          },
+          "label": "WHITE",
+          "result": "#FFFFFF"
+        },
+        {
+          "args": {
+            "color": "#FFFF00"
+          },
+          "label": "YELLOW",
+          "result": "#FFFF00"
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "color_to_hex",
+      "source": "manimlib/utils/color.py:67"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "rgb_hex": "#000000"
+          },
+          "label": "BLACK",
+          "result": 0
+        },
+        {
+          "args": {
+            "rgb_hex": "#58C4DD"
+          },
+          "label": "BLUE",
+          "result": 5817565
+        },
+        {
+          "args": {
+            "rgb_hex": "#1C758A"
+          },
+          "label": "BLUE_E",
+          "result": 1865098
+        },
+        {
+          "args": {
+            "rgb_hex": "#83C167"
+          },
+          "label": "GREEN",
+          "result": 8634727
+        },
+        {
+          "args": {
+            "rgb_hex": "#DDDDDD"
+          },
+          "label": "GREY_A",
+          "result": 14540253
+        },
+        {
+          "args": {
+            "rgb_hex": "#BBBBBB"
+          },
+          "label": "GREY_B",
+          "result": 12303291
+        },
+        {
+          "args": {
+            "rgb_hex": "#888888"
+          },
+          "label": "GREY_C",
+          "result": 8947848
+        },
+        {
+          "args": {
+            "rgb_hex": "#FC6255"
+          },
+          "label": "RED",
+          "result": 16540245
+        },
+        {
+          "args": {
+            "rgb_hex": "#FFFFFF"
+          },
+          "label": "WHITE",
+          "result": 16777215
+        },
+        {
+          "args": {
+            "rgb_hex": "#FFFF00"
+          },
+          "label": "YELLOW",
+          "result": 16776960
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "hex_to_int",
+      "source": "manimlib/utils/color.py:71"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "rgb_int": 5817565
+          },
+          "label": "blue",
+          "result": "#58C4DD"
+        },
+        {
+          "args": {
+            "rgb_int": 0
+          },
+          "label": "zero",
+          "result": "#000000"
+        },
+        {
+          "args": {
+            "rgb_int": 16777215
+          },
+          "label": "white",
+          "result": "#FFFFFF"
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "int_to_hex",
+      "source": "manimlib/utils/color.py:75"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "length_of_output": 0,
+            "reference_colors": [
+              "#58C4DD",
+              "#FFFFFF",
+              "#FC6255"
+            ]
+          },
+          "label": "len_0",
+          "result": []
+        },
+        {
+          "args": {
+            "interp_by_hsl": true,
+            "length_of_output": 0,
+            "reference_colors": [
+              "#58C4DD",
+              "#FFFFFF",
+              "#FC6255"
+            ]
+          },
+          "label": "len_0_hsl",
+          "result": []
+        },
+        {
+          "args": {
+            "length_of_output": 1,
+            "reference_colors": [
+              "#58C4DD",
+              "#FFFFFF",
+              "#FC6255"
+            ]
+          },
+          "label": "len_1",
+          "result": [
+            {
+              "hex": "#FC6255",
+              "rgb": [
+                0.988235294117647,
+                0.3843137254901957,
+                0.33333333333333337
+              ]
+            }
+          ]
+        },
+        {
+          "args": {
+            "interp_by_hsl": true,
+            "length_of_output": 1,
+            "reference_colors": [
+              "#58C4DD",
+              "#FFFFFF",
+              "#FC6255"
+            ]
+          },
+          "label": "len_1_hsl",
+          "result": [
+            {
+              "hex": "#FC6255",
+              "rgb": [
+                0.988235294117647,
+                0.3843137254901957,
+                0.33333333333333337
+              ]
+            }
+          ]
+        },
+        {
+          "args": {
+            "length_of_output": 5,
+            "reference_colors": [
+              "#58C4DD",
+              "#FFFFFF",
+              "#FC6255"
+            ]
+          },
+          "label": "len_5",
+          "result": [
+            {
+              "hex": "#58C4DD",
+              "rgb": [
+                0.3450980392156864,
+                0.7686274509803922,
+                0.8666666666666667
+              ]
+            },
+            {
+              "hex": "#BFE3EF",
+              "rgb": [
+                0.7480282938066283,
+                0.8918486862693178,
+                0.93571125650788
+              ]
+            },
+            {
+              "hex": "#FFFFFF",
+              "rgb": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "hex": "#FEC1BE",
+              "rgb": [
+                0.9941350503175593,
+                0.757527900344322,
+                0.7453559924999299
+              ]
+            },
+            {
+              "hex": "#FC6255",
+              "rgb": [
+                0.988235294117647,
+                0.3843137254901957,
+                0.33333333333333337
+              ]
+            }
+          ]
+        },
+        {
+          "args": {
+            "interp_by_hsl": true,
+            "length_of_output": 5,
+            "reference_colors": [
+              "#58C4DD",
+              "#FFFFFF",
+              "#FC6255"
+            ]
+          },
+          "label": "len_5_hsl",
+          "result": [
+            {
+              "hex": "#58C4DD",
+              "rgb": [
+                0.3450980392156864,
+                0.7686274509803922,
+                0.8666666666666667
+              ]
+            },
+            {
+              "hex": "#CADDBC",
+              "rgb": [
+                0.7906862745098039,
+                0.8681372549019608,
+                0.7377450980392157
+              ]
+            },
+            {
+              "hex": "#FFFFFF",
+              "rgb": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "hex": "#E9C0BF",
+              "rgb": [
+                0.9122549019607843,
+                0.7549019607843136,
+                0.7485294117647058
+              ]
+            },
+            {
+              "hex": "#FC6255",
+              "rgb": [
+                0.988235294117647,
+                0.3843137254901957,
+                0.33333333333333337
+              ]
+            }
+          ]
+        }
+      ],
+      "defaults": {
+        "interp_by_hsl": false
+      },
+      "kind": "math",
+      "name": "color_gradient",
+      "source": "manimlib/utils/color.py:79"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "alpha": 0.0,
+            "color1": "#58C4DD",
+            "color2": "#FC6255"
+          },
+          "label": "rgb_0.0",
+          "result": {
+            "hex": "#58C4DD",
+            "rgb": [
+              0.3450980392156864,
+              0.7686274509803922,
+              0.8666666666666667
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.0,
+            "color1": "#58C4DD",
+            "color2": "#FC6255",
+            "interp_by_hsl": true
+          },
+          "label": "hsl_0.0",
+          "result": {
+            "hex": "#58C4DD",
+            "rgb": [
+              0.3450980392156864,
+              0.7686274509803922,
+              0.8666666666666667
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.25,
+            "color1": "#58C4DD",
+            "color2": "#FC6255"
+          },
+          "label": "rgb_0.25",
+          "result": {
+            "hex": "#93B1C4",
+            "rgb": [
+              0.5774701218572539,
+              0.6928314215597472,
+              0.7688375063113863
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.25,
+            "color1": "#58C4DD",
+            "color2": "#FC6255",
+            "interp_by_hsl": true
+          },
+          "label": "hsl_0.25",
+          "result": {
+            "hex": "#56E691",
+            "rgb": [
+              0.33903129710170665,
+              0.9001843891728032,
+              0.5693501425203339
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color1": "#58C4DD",
+            "color2": "#FC6255"
+          },
+          "label": "rgb_0.5",
+          "result": {
+            "hex": "#BD9BA7",
+            "rgb": [
+              0.7401694580331939,
+              0.6076533543068652,
+              0.6565905201197402
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color1": "#58C4DD",
+            "color2": "#FC6255",
+            "interp_by_hsl": true
+          },
+          "label": "hsl_0.5",
+          "result": {
+            "hex": "#8DEE55",
+            "rgb": [
+              0.5540449158383953,
+              0.931618401250012,
+              0.33504826541665456
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.75,
+            "color1": "#58C4DD",
+            "color2": "#FC6255"
+          },
+          "label": "rgb_0.75",
+          "result": {
+            "hex": "#DF8285",
+            "rgb": [
+              0.8730577939474982,
+              0.5083992715379018,
+              0.5206833117271104
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.75,
+            "color1": "#58C4DD",
+            "color2": "#FC6255",
+            "interp_by_hsl": true
+          },
+          "label": "hsl_0.75",
+          "result": {
+            "hex": "#F5DE55",
+            "rgb": [
+              0.9609687028982933,
+              0.8701707190161905,
+              0.3331489441605303
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 1.0,
+            "color1": "#58C4DD",
+            "color2": "#FC6255"
+          },
+          "label": "rgb_1.0",
+          "result": {
+            "hex": "#FC6255",
+            "rgb": [
+              0.988235294117647,
+              0.3843137254901957,
+              0.33333333333333337
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 1.0,
+            "color1": "#58C4DD",
+            "color2": "#FC6255",
+            "interp_by_hsl": true
+          },
+          "label": "hsl_1.0",
+          "result": {
+            "hex": "#FC6255",
+            "rgb": [
+              0.988235294117647,
+              0.3843137254901957,
+              0.33333333333333337
+            ]
+          }
+        }
+      ],
+      "defaults": {
+        "interp_by_hsl": false
+      },
+      "kind": "math",
+      "name": "interpolate_color",
+      "source": "manimlib/utils/color.py:104"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "alpha": 0.0,
+            "color1": "#58C4DD",
+            "color2": "#FFFF00"
+          },
+          "label": "t0.0",
+          "result": {
+            "hex": "#58C4DD",
+            "rgb": [
+              0.3450980392156864,
+              0.7686274509803922,
+              0.8666666666666667
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.25,
+            "color1": "#58C4DD",
+            "color2": "#FFFF00"
+          },
+          "label": "t0.25",
+          "result": {
+            "hex": "#44E4AA",
+            "rgb": [
+              0.26553994732221264,
+              0.8932835820895522,
+              0.667909457577218
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.5,
+            "color1": "#58C4DD",
+            "color2": "#FFFF00"
+          },
+          "label": "t0.5",
+          "result": {
+            "hex": "#2EEC40",
+            "rgb": [
+              0.1815042434884402,
+              0.9243781094527364,
+              0.25132321585350553
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 0.75,
+            "color1": "#58C4DD",
+            "color2": "#FFFF00"
+          },
+          "label": "t0.75",
+          "result": {
+            "hex": "#7CF518",
+            "rgb": [
+              0.48573001863746335,
+              0.959950248756219,
+              0.09299092771436923
+            ]
+          }
+        },
+        {
+          "args": {
+            "alpha": 1.0,
+            "color1": "#58C4DD",
+            "color2": "#FFFF00"
+          },
+          "label": "t1.0",
+          "result": {
+            "hex": "#FFFF00",
+            "rgb": [
+              1.0,
+              0.9999999999999998,
+              0.0
+            ]
+          }
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "interpolate_color_by_hsl",
+      "source": "manimlib/utils/color.py:119"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "colors": [
+              "#58C4DD",
+              "#FC6255"
+            ]
+          },
+          "label": "blue_red",
+          "result": {
+            "hex": "#BD9BA7",
+            "rgb": [
+              0.7401694580331939,
+              0.6076533543068652,
+              0.6565905201197402
+            ]
+          }
+        },
+        {
+          "args": {
+            "colors": [
+              "#58C4DD",
+              "#FFFFFF",
+              "#FC6255"
+            ]
+          },
+          "label": "blue_white_red",
+          "result": {
+            "hex": "#D5C2C9",
+            "rgb": [
+              0.835803336758575,
+              0.7612457329931356,
+              0.7878710178327039
+            ]
+          }
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "average_color",
+      "source": "manimlib/utils/color.py:127"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "colors": [
+              "#1C758A",
+              "#83C167",
+              "#FFFF00",
+              "#FC6255"
+            ],
+            "values": [
+              0.0,
+              0.25,
+              0.5,
+              0.75,
+              1.0,
+              -0.5,
+              1.5
+            ]
+          },
+          "label": "3b1b_colors",
+          "result": [
+            [
+              0.10980392156862745,
+              0.4588235294117647,
+              0.5411764705882353,
+              1.0
+            ],
+            [
+              0.41274509803921566,
+              0.6823529411764706,
+              0.43823529411764706,
+              1.0
+            ],
+            [
+              0.7568627450980392,
+              0.8784313725490196,
+              0.2019607843137255,
+              1.0
+            ],
+            [
+              0.9970588235294118,
+              0.846078431372549,
+              0.08333333333333333,
+              1.0
+            ],
+            [
+              0.9882352941176471,
+              0.3843137254901961,
+              0.3333333333333333,
+              1.0
+            ],
+            [
+              0.10980392156862745,
+              0.4588235294117647,
+              0.5411764705882353,
+              1.0
+            ],
+            [
+              0.9882352941176471,
+              0.3843137254901961,
+              0.3333333333333333,
+              1.0
+            ]
+          ]
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "get_colormap_from_colors",
+      "source": "manimlib/utils/color.py:148"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "map_name": "3b1b_colormap",
+            "values": [
+              0.0,
+              0.25,
+              0.5,
+              0.75,
+              1.0
+            ]
+          },
+          "label": "3b1b_colormap",
+          "result": [
+            [
+              0.10980392156862745,
+              0.4588235294117647,
+              0.5411764705882353,
+              1.0
+            ],
+            [
+              0.41274509803921566,
+              0.6823529411764706,
+              0.43823529411764706,
+              1.0
+            ],
+            [
+              0.7568627450980392,
+              0.8784313725490196,
+              0.2019607843137255,
+              1.0
+            ],
+            [
+              0.9970588235294118,
+              0.846078431372549,
+              0.08333333333333333,
+              1.0
+            ],
+            [
+              0.9882352941176471,
+              0.3843137254901961,
+              0.3333333333333333,
+              1.0
+            ]
+          ]
+        },
+        {
+          "args": {
+            "map_name": "viridis",
+            "values": [
+              0.0,
+              0.25,
+              0.5,
+              0.75,
+              1.0
+            ]
+          },
+          "label": "viridis",
+          "result": [
+            [
+              0.267004,
+              0.004874,
+              0.329415,
+              1.0
+            ],
+            [
+              0.229739,
+              0.322361,
+              0.545706,
+              1.0
+            ],
+            [
+              0.127568,
+              0.566949,
+              0.550556,
+              1.0
+            ],
+            [
+              0.369214,
+              0.788888,
+              0.382914,
+              1.0
+            ],
+            [
+              0.993248,
+              0.906157,
+              0.143936,
+              1.0
+            ]
+          ]
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "get_color_map",
+      "source": "manimlib/utils/color.py:168"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "map_name": "3b1b_colormap",
+            "n_colors": 4
+          },
+          "label": "3b1b_colormap",
+          "result": [
+            [
+              0.10980392156862745,
+              0.4588235294117647,
+              0.5411764705882353
+            ],
+            [
+              0.5137254901960784,
+              0.7568627450980392,
+              0.403921568627451
+            ],
+            [
+              1.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.9882352941176471,
+              0.3843137254901961,
+              0.3333333333333333
+            ]
+          ]
+        },
+        {
+          "args": {
+            "map_name": "viridis",
+            "n_colors": 5
+          },
+          "label": "viridis_n5",
+          "result": [
+            [
+              0.267004,
+              0.004874,
+              0.329415
+            ],
+            [
+              0.23022274999999998,
+              0.32129725,
+              0.545488
+            ],
+            [
+              0.1281485,
+              0.565107,
+              0.5508925
+            ],
+            [
+              0.36285924999999997,
+              0.786695,
+              0.38658899999999996
+            ],
+            [
+              0.993248,
+              0.906157,
+              0.143936
+            ]
+          ]
+        }
+      ],
+      "defaults": {
+        "map_name": "viridis",
+        "n_colors": 9
+      },
+      "kind": "math",
+      "name": "get_colormap_list",
+      "source": "manimlib/utils/color.py:175"
+    }
+  ],
+  "kind": "math",
+  "module": "manimlib.utils.color",
+  "notes": [
+    "matplotlib imported. viridis samples are included. No network and no display.",
+    "interpolate_color in RGB mode interpolates squares of channels and takes the square root. It is not linear RGB.",
+    "color_to_int_rgba uses int(255 * opacity), which truncates. opacity 0.5 is 127, not 128.",
+    "rgb_to_color of an out-of-range triple returns WHITE. over and negative are that branch.",
+    "A hex string and colour.Color of the same hex are both dumped. They do not have to agree.",
+    "Named hex values are the strings in manimlib/default_config.yml, not a custom config."
+  ],
+  "number_dtype": "float64",
+  "sample_grid": {
+    "alphas": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "angles": {
+      "0": 0.0,
+      "pi": 3.141592653589793,
+      "pi/2": 1.5707963267948966
+    },
+    "deg": 0.017453292519943295,
+    "extra_angles": {
+      "-pi/2": -1.5707963267948966,
+      "pi/4": 0.7853981633974483,
+      "tau": 6.283185307179586
+    },
+    "named_colors": {
+      "BLACK": "#000000",
+      "BLUE": "#58C4DD",
+      "BLUE_E": "#1C758A",
+      "GREEN": "#83C167",
+      "GREY_A": "#DDDDDD",
+      "GREY_B": "#BBBBBB",
+      "GREY_C": "#888888",
+      "RED": "#FC6255",
+      "WHITE": "#FFFFFF",
+      "YELLOW": "#FFFF00"
+    },
+    "note": "Fixed inputs, not a random sample. Extra angles appear only in cases whose labels name them. Vectors are passed to Python as float64 ndarrays.",
+    "vectors2": {
+      "unit_x": [
+        1.0,
+        0.0
+      ],
+      "unit_y": [
+        0.0,
+        1.0
+      ],
+      "v12": [
+        1.0,
+        2.0
+      ],
+      "vneg": [
+        -0.5,
+        0.75
+      ],
+      "zero": [
+        0.0,
+        0.0
+      ]
+    },
+    "vectors3": {
+      "unit_x": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "unit_y": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "unit_z": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "v123": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "vneg": [
+        -1.0,
+        0.5,
+        -2.0
+      ],
+      "vxy_345": [
+        3.0,
+        4.0,
+        0.0
+      ],
+      "zero": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "skipped": [
+    {
+      "name": "random_bright_color",
+      "reason": "uses random.random; not deterministic"
+    },
+    {
+      "name": "random_color",
+      "reason": "uses the numpy global RNG; not deterministic"
+    }
+  ],
+  "source": "manimlib/utils/color.py"
+}

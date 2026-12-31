@@ -1,0 +1,102 @@
+{
+  "cases": [
+    {
+      "error": "TypeError",
+      "label": "default",
+      "message": "TangentLine.__init__() missing 2 required positional arguments: 'vmob' and 'alpha'",
+      "note": "vmob and alpha are required",
+      "options": {}
+    },
+    {
+      "class": "TangentLine",
+      "fill_rgba": [
+        0.3450980484485626,
+        0.7686274647712708,
+        0.8666666746139526,
+        0.0
+      ],
+      "fill_rgba_end": [
+        0.3450980484485626,
+        0.7686274647712708,
+        0.8666666746139526,
+        0.0
+      ],
+      "label": "on_circle",
+      "options": {
+        "alpha": 0.25,
+        "color": "#58C4DD",
+        "length": 3.0,
+        "vmob": "Circle",
+        "vmob_radius": 2.0
+      },
+      "parts": [],
+      "point_count": 3,
+      "points": [
+        [
+          1.500000238418579,
+          2.0,
+          0.0
+        ],
+        [
+          2.8454360290197656e-07,
+          2.0,
+          0.0
+        ],
+        [
+          -1.499999761581421,
+          2.0,
+          0.0
+        ]
+      ],
+      "stroke_rgba": [
+        [
+          0.3450980484485626,
+          0.7686274647712708,
+          0.8666666746139526,
+          1.0
+        ],
+        [
+          0.3450980484485626,
+          0.7686274647712708,
+          0.8666666746139526,
+          1.0
+        ],
+        [
+          0.3450980484485626,
+          0.7686274647712708,
+          0.8666666746139526,
+          1.0
+        ]
+      ],
+      "stroke_width": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "subpath_range": [
+        [
+          0.0,
+          2.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    }
+  ],
+  "kind": "geometry",
+  "name": "TangentLine",
+  "notes": [
+    "points, stroke_rgba, stroke_width, subpath_range, fill_rgba and fill_rgba_end are float() of the float32 values stored on the mobject.",
+    "stroke_width is one float per point, in point order. It is not always constant.",
+    "parts are direct submobjects, in order, with the same fields. A DashedLine root has no points; the dashes are the parts.",
+    "subpath_range is uploaded with the point records. A null curve is a handle sitting on the previous anchor."
+  ],
+  "number_dtype": "float32",
+  "source": "manimlib/mobject/geometry.py:876"
+}

@@ -1,0 +1,63 @@
+{
+  "cases": [
+    {
+      "class": "TipableVMobject",
+      "fill_rgba": [
+        0.5333333611488342,
+        0.5333333611488342,
+        0.5333333611488342,
+        0.0
+      ],
+      "fill_rgba_end": [
+        0.5333333611488342,
+        0.5333333611488342,
+        0.5333333611488342,
+        0.0
+      ],
+      "label": "default",
+      "options": {},
+      "parts": [],
+      "point_count": 0,
+      "points": [],
+      "stroke_rgba": [],
+      "stroke_width": [],
+      "subpath_range": []
+    },
+    {
+      "class": "TipableVMobject",
+      "fill_rgba": [
+        0.3450980484485626,
+        0.7686274647712708,
+        0.8666666746139526,
+        0.5
+      ],
+      "fill_rgba_end": [
+        0.3450980484485626,
+        0.7686274647712708,
+        0.8666666746139526,
+        0.5
+      ],
+      "label": "styled",
+      "options": {
+        "color": "#58C4DD",
+        "fill_opacity": 0.5
+      },
+      "parts": [],
+      "point_count": 0,
+      "points": [],
+      "stroke_rgba": [],
+      "stroke_width": [],
+      "subpath_range": []
+    }
+  ],
+  "kind": "geometry",
+  "name": "TipableVMobject",
+  "notes": [
+    "points, stroke_rgba, stroke_width, subpath_range, fill_rgba and fill_rgba_end are float() of the float32 values stored on the mobject.",
+    "stroke_width is one float per point, in point order. It is not always constant.",
+    "parts are direct submobjects, in order, with the same fields. A DashedLine root has no points; the dashes are the parts.",
+    "subpath_range is uploaded with the point records. A null curve is a handle sitting on the previous anchor."
+  ],
+  "number_dtype": "float32",
+  "source": "manimlib/mobject/geometry.py:46"
+}

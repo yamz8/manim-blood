@@ -1,0 +1,1088 @@
+{
+  "functions": [
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "t0.25",
+          "result": 0.25
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "t0.5",
+          "result": 0.5
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "t0.75",
+          "result": 0.75
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "t1.0",
+          "result": 1.0
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "linear",
+      "source": "manimlib/utils/rate_functions.py:13"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "t0.25",
+          "result": 0.103515625
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "t0.5",
+          "result": 0.5
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "t0.75",
+          "result": 0.896484375
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "t1.0",
+          "result": 1.0
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "smooth",
+      "source": "manimlib/utils/rate_functions.py:17"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "t0.25",
+          "result": 0.0321044921875
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "t0.5",
+          "result": 0.20703125
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "t0.75",
+          "result": 0.5504150390625
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "t1.0",
+          "result": 1.0
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "rush_into",
+      "source": "manimlib/utils/rate_functions.py:24"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "t0.25",
+          "result": 0.4495849609375
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "t0.5",
+          "result": 0.79296875
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "t0.75",
+          "result": 0.9678955078125
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "t1.0",
+          "result": 1.0
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "rush_from",
+      "source": "manimlib/utils/rate_functions.py:28"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "t0.25",
+          "result": 0.6614378277661477
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "t0.5",
+          "result": 0.8660254037844386
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "t0.75",
+          "result": 0.9682458365518543
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "t1.0",
+          "result": 1.0
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "slow_into",
+      "source": "manimlib/utils/rate_functions.py:32"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "t0.25",
+          "result": 0.25
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "t0.5",
+          "result": 0.5
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "t0.75",
+          "result": 0.75
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "t1.0",
+          "result": 1.0
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "double_smooth",
+      "source": "manimlib/utils/rate_functions.py:36"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "t0.25",
+          "result": 0.5
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "t0.5",
+          "result": 1.0
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "t0.75",
+          "result": 0.5
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "t1.0",
+          "result": 0.0
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "there_and_back",
+      "source": "manimlib/utils/rate_functions.py:43"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "default_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "pause_ratio": 0.5,
+            "t": 0.0
+          },
+          "label": "pause_0.5_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "default_t0.25",
+          "result": 0.896484375
+        },
+        {
+          "args": {
+            "pause_ratio": 0.5,
+            "t": 0.25
+          },
+          "label": "pause_0.5_t0.25",
+          "result": 1
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "default_t0.5",
+          "result": 1
+        },
+        {
+          "args": {
+            "pause_ratio": 0.5,
+            "t": 0.5
+          },
+          "label": "pause_0.5_t0.5",
+          "result": 1
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "default_t0.75",
+          "result": 0.896484375
+        },
+        {
+          "args": {
+            "pause_ratio": 0.5,
+            "t": 0.75
+          },
+          "label": "pause_0.5_t0.75",
+          "result": 1.0
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "default_t1.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "pause_ratio": 0.5,
+            "t": 1.0
+          },
+          "label": "pause_0.5_t1.0",
+          "result": 0.0
+        }
+      ],
+      "defaults": {
+        "pause_ratio": 0.3333333333333333
+      },
+      "kind": "math",
+      "name": "there_and_back_with_pause",
+      "source": "manimlib/utils/rate_functions.py:48"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "default_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "pull_factor": 0.5,
+            "t": 0.0
+          },
+          "label": "pull_0.5_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "default_t0.25",
+          "result": -0.1766357421875
+        },
+        {
+          "args": {
+            "pull_factor": 0.5,
+            "t": 0.25
+          },
+          "label": "pull_0.5_t0.25",
+          "result": 0.2518310546875
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "default_t0.5",
+          "result": 0.0703125
+        },
+        {
+          "args": {
+            "pull_factor": 0.5,
+            "t": 0.5
+          },
+          "label": "pull_0.5_t0.5",
+          "result": 0.6171875
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "default_t0.75",
+          "result": 0.7481689453125
+        },
+        {
+          "args": {
+            "pull_factor": 0.5,
+            "t": 0.75
+          },
+          "label": "pull_0.5_t0.75",
+          "result": 0.9129638671875
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "default_t1.0",
+          "result": 1.0
+        },
+        {
+          "args": {
+            "pull_factor": 0.5,
+            "t": 1.0
+          },
+          "label": "pull_0.5_t1.0",
+          "result": 1.0
+        }
+      ],
+      "defaults": {
+        "pull_factor": -0.5
+      },
+      "kind": "math",
+      "name": "running_start",
+      "source": "manimlib/utils/rate_functions.py:58"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "default_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "pull_factor": 2.0,
+            "t": 0.0
+          },
+          "label": "pull_2_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "default_t0.25",
+          "result": 0.54296875
+        },
+        {
+          "args": {
+            "pull_factor": 2.0,
+            "t": 0.25
+          },
+          "label": "pull_2_t0.25",
+          "result": 0.71875
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "default_t0.5",
+          "result": 1.125
+        },
+        {
+          "args": {
+            "pull_factor": 2.0,
+            "t": 0.5
+          },
+          "label": "pull_2_t0.5",
+          "result": 1.4375
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "default_t0.75",
+          "result": 1.16015625
+        },
+        {
+          "args": {
+            "pull_factor": 2.0,
+            "t": 0.75
+          },
+          "label": "pull_2_t0.75",
+          "result": 1.3359375
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "default_t1.0",
+          "result": 1.0
+        },
+        {
+          "args": {
+            "pull_factor": 2.0,
+            "t": 1.0
+          },
+          "label": "pull_2_t1.0",
+          "result": 1.0
+        }
+      ],
+      "defaults": {
+        "pull_factor": 1.5
+      },
+      "kind": "math",
+      "name": "overshoot",
+      "source": "manimlib/utils/rate_functions.py:62"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "func": "smooth",
+            "proportion": 0.7,
+            "t": 0.0
+          },
+          "label": "smooth_0.7_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "func": "linear",
+            "proportion": 0.5,
+            "t": 0.0
+          },
+          "label": "linear_0.5_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "func": "smooth",
+            "proportion": 0.7,
+            "t": 0.25
+          },
+          "label": "smooth_0.7_t0.25",
+          "result": 0.07246093749999999
+        },
+        {
+          "args": {
+            "func": "linear",
+            "proportion": 0.5,
+            "t": 0.25
+          },
+          "label": "linear_0.5_t0.25",
+          "result": 0.125
+        },
+        {
+          "args": {
+            "func": "smooth",
+            "proportion": 0.7,
+            "t": 0.5
+          },
+          "label": "smooth_0.7_t0.5",
+          "result": 0.35
+        },
+        {
+          "args": {
+            "func": "linear",
+            "proportion": 0.5,
+            "t": 0.5
+          },
+          "label": "linear_0.5_t0.5",
+          "result": 0.25
+        },
+        {
+          "args": {
+            "func": "smooth",
+            "proportion": 0.7,
+            "t": 0.75
+          },
+          "label": "smooth_0.7_t0.75",
+          "result": 0.6275390624999999
+        },
+        {
+          "args": {
+            "func": "linear",
+            "proportion": 0.5,
+            "t": 0.75
+          },
+          "label": "linear_0.5_t0.75",
+          "result": 0.375
+        },
+        {
+          "args": {
+            "func": "smooth",
+            "proportion": 0.7,
+            "t": 1.0
+          },
+          "label": "smooth_0.7_t1.0",
+          "result": 0.7
+        },
+        {
+          "args": {
+            "func": "linear",
+            "proportion": 0.5,
+            "t": 1.0
+          },
+          "label": "linear_0.5_t1.0",
+          "result": 0.5
+        }
+      ],
+      "defaults": {
+        "func": "<function smooth>",
+        "proportion": 0.7
+      },
+      "kind": "math",
+      "name": "not_quite_there",
+      "source": "manimlib/utils/rate_functions.py:66"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "default_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.0,
+            "wiggles": 3.0
+          },
+          "label": "wiggles_3_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "default_t0.25",
+          "result": 0.5
+        },
+        {
+          "args": {
+            "t": 0.25,
+            "wiggles": 3.0
+          },
+          "label": "wiggles_3_t0.25",
+          "result": 0.3535533905932738
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "default_t0.5",
+          "result": 1.2246467991473532e-16
+        },
+        {
+          "args": {
+            "t": 0.5,
+            "wiggles": 3.0
+          },
+          "label": "wiggles_3_t0.5",
+          "result": -1.0
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "default_t0.75",
+          "result": -0.5
+        },
+        {
+          "args": {
+            "t": 0.75,
+            "wiggles": 3.0
+          },
+          "label": "wiggles_3_t0.75",
+          "result": 0.3535533905932737
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "default_t1.0",
+          "result": -0.0
+        },
+        {
+          "args": {
+            "t": 1.0,
+            "wiggles": 3.0
+          },
+          "label": "wiggles_3_t1.0",
+          "result": 0.0
+        }
+      ],
+      "defaults": {
+        "wiggles": 2
+      },
+      "kind": "math",
+      "name": "wiggle",
+      "source": "manimlib/utils/rate_functions.py:75"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "a": 0.4,
+            "b": 0.6,
+            "func": "smooth",
+            "t": 0.0
+          },
+          "label": "smooth_0.4_0.6_t0.0",
+          "result": 0
+        },
+        {
+          "args": {
+            "a": 0.3,
+            "b": 0.3,
+            "func": "linear",
+            "t": 0.0
+          },
+          "label": "linear_a_equals_b_t0.0",
+          "result": 0.3
+        },
+        {
+          "args": {
+            "a": 0.4,
+            "b": 0.6,
+            "func": "smooth",
+            "t": 0.25
+          },
+          "label": "smooth_0.4_0.6_t0.25",
+          "result": 0
+        },
+        {
+          "args": {
+            "a": 0.3,
+            "b": 0.3,
+            "func": "linear",
+            "t": 0.25
+          },
+          "label": "linear_a_equals_b_t0.25",
+          "result": 0.3
+        },
+        {
+          "args": {
+            "a": 0.4,
+            "b": 0.6,
+            "func": "smooth",
+            "t": 0.5
+          },
+          "label": "smooth_0.4_0.6_t0.5",
+          "result": 0.5
+        },
+        {
+          "args": {
+            "a": 0.3,
+            "b": 0.3,
+            "func": "linear",
+            "t": 0.5
+          },
+          "label": "linear_a_equals_b_t0.5",
+          "result": 0.3
+        },
+        {
+          "args": {
+            "a": 0.4,
+            "b": 0.6,
+            "func": "smooth",
+            "t": 0.75
+          },
+          "label": "smooth_0.4_0.6_t0.75",
+          "result": 1
+        },
+        {
+          "args": {
+            "a": 0.3,
+            "b": 0.3,
+            "func": "linear",
+            "t": 0.75
+          },
+          "label": "linear_a_equals_b_t0.75",
+          "result": 0.3
+        },
+        {
+          "args": {
+            "a": 0.4,
+            "b": 0.6,
+            "func": "smooth",
+            "t": 1.0
+          },
+          "label": "smooth_0.4_0.6_t1.0",
+          "result": 1
+        },
+        {
+          "args": {
+            "a": 0.3,
+            "b": 0.3,
+            "func": "linear",
+            "t": 1.0
+          },
+          "label": "linear_a_equals_b_t1.0",
+          "result": 0.3
+        }
+      ],
+      "defaults": {
+        "a": 0.4,
+        "b": 0.6
+      },
+      "kind": "math",
+      "name": "squish_rate_func",
+      "source": "manimlib/utils/rate_functions.py:79"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "t0.25",
+          "result": 0.3125
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "t0.5",
+          "result": 0.625
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "t0.75",
+          "result": 0.9375
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "t1.0",
+          "result": 1
+        }
+      ],
+      "defaults": {},
+      "kind": "math",
+      "name": "lingering",
+      "source": "manimlib/utils/rate_functions.py:102"
+    },
+    {
+      "cases": [
+        {
+          "args": {
+            "t": 0.0
+          },
+          "label": "default_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "half_life": 0.5,
+            "t": 0.0
+          },
+          "label": "half_life_0.5_t0.0",
+          "result": 0.0
+        },
+        {
+          "args": {
+            "t": 0.25
+          },
+          "label": "default_t0.25",
+          "result": 0.9179150013761012
+        },
+        {
+          "args": {
+            "half_life": 0.5,
+            "t": 0.25
+          },
+          "label": "half_life_0.5_t0.25",
+          "result": 0.3934693402873666
+        },
+        {
+          "args": {
+            "t": 0.5
+          },
+          "label": "default_t0.5",
+          "result": 0.9932620530009145
+        },
+        {
+          "args": {
+            "half_life": 0.5,
+            "t": 0.5
+          },
+          "label": "half_life_0.5_t0.5",
+          "result": 0.6321205588285577
+        },
+        {
+          "args": {
+            "t": 0.75
+          },
+          "label": "default_t0.75",
+          "result": 0.9994469156298522
+        },
+        {
+          "args": {
+            "half_life": 0.5,
+            "t": 0.75
+          },
+          "label": "half_life_0.5_t0.75",
+          "result": 0.7768698398515702
+        },
+        {
+          "args": {
+            "t": 1.0
+          },
+          "label": "default_t1.0",
+          "result": 0.9999546000702375
+        },
+        {
+          "args": {
+            "half_life": 0.5,
+            "t": 1.0
+          },
+          "label": "half_life_0.5_t1.0",
+          "result": 0.8646647167633873
+        }
+      ],
+      "defaults": {
+        "half_life": 0.1
+      },
+      "kind": "math",
+      "name": "exponential_decay",
+      "source": "manimlib/utils/rate_functions.py:106"
+    }
+  ],
+  "kind": "math",
+  "module": "manimlib.utils.rate_functions",
+  "notes": [
+    "Evaluated on the alpha grid. Parameter variants use the named default and one other fixed value.",
+    "not_quite_there and squish_rate_func return callables. The cases are those callables applied to t. func names which rate function was wrapped.",
+    "exponential_decay is not clamped to 1. At t=1 and the default half-life it is 1 - exp(-10).",
+    "there_and_back_with_pause's default pause window contains t=0.5, so that sample is the constant 1."
+  ],
+  "number_dtype": "float64",
+  "sample_grid": {
+    "alphas": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "angles": {
+      "0": 0.0,
+      "pi": 3.141592653589793,
+      "pi/2": 1.5707963267948966
+    },
+    "deg": 0.017453292519943295,
+    "extra_angles": {
+      "-pi/2": -1.5707963267948966,
+      "pi/4": 0.7853981633974483,
+      "tau": 6.283185307179586
+    },
+    "named_colors": {
+      "BLACK": "#000000",
+      "BLUE": "#58C4DD",
+      "BLUE_E": "#1C758A",
+      "GREEN": "#83C167",
+      "GREY_A": "#DDDDDD",
+      "GREY_B": "#BBBBBB",
+      "GREY_C": "#888888",
+      "RED": "#FC6255",
+      "WHITE": "#FFFFFF",
+      "YELLOW": "#FFFF00"
+    },
+    "note": "Fixed inputs, not a random sample. Extra angles appear only in cases whose labels name them. Vectors are passed to Python as float64 ndarrays.",
+    "vectors2": {
+      "unit_x": [
+        1.0,
+        0.0
+      ],
+      "unit_y": [
+        0.0,
+        1.0
+      ],
+      "v12": [
+        1.0,
+        2.0
+      ],
+      "vneg": [
+        -0.5,
+        0.75
+      ],
+      "zero": [
+        0.0,
+        0.0
+      ]
+    },
+    "vectors3": {
+      "unit_x": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "unit_y": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "unit_z": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "v123": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "vneg": [
+        -1.0,
+        0.5,
+        -2.0
+      ],
+      "vxy_345": [
+        3.0,
+        4.0,
+        0.0
+      ],
+      "zero": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "skipped": [],
+  "source": "manimlib/utils/rate_functions.py"
+}
