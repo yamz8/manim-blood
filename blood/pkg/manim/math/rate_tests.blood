@@ -1,0 +1,139 @@
+namespace manim.math
+
+priv fn rate_close(a: f64, b: f64) -> bool {
+    if std.f64.is_nan(a) && std.f64.is_nan(b) { return true }
+    std.f64.abs(a - b) <= 1.0e-9
+}
+
+priv fn grid_ok(got: [f64], exp: [f64]) -> bool {
+    if got.len() != exp.len() { return false }
+    for i in 0..got.len() {
+        if !rate_close(got[i], exp[i]) { return false }
+    }
+    true
+}
+
+priv fn at(f: fn(f64) -> f64) -> [f64; 8] {
+    let ts: [f64; 8] = [0.0, 0.1, 0.25, 1.0 / 3.0, 0.5, 0.75, 0.9, 1.0]
+    [
+        f(ts[0]), f(ts[1]), f(ts[2]), f(ts[3]),
+        f(ts[4]), f(ts[5]), f(ts[6]), f(ts[7]),
+    ]
+}
+
+test "linear is the identity on the python grid" {
+    let exp: [f64; 8] = [0.0, 0.1, 0.25, 1.0 / 3.0, 0.5, 0.75, 0.9, 1.0]
+    assert grid_ok(at(linear), exp)
+}
+
+test "smooth matches python" {
+    let exp: [f64; 8] = [
+        0.0, 0.0085599999999999999, 0.103515625, 0.20987654320987653,
+        0.5, 0.896484375, 0.99143999999999999, 1.0,
+    ]
+    assert grid_ok(at(smooth), exp)
+    assert smooth(0.0) == 0.0
+    assert smooth(1.0) == 1.0
+    assert smooth(0.5) == 0.5
+}
+
+test "rush into and rush from match python" {
+    let into: [f64; 8] = [
+        0.0, 0.0023162500000000006, 0.0321044921875, 0.07098765432098765,
+        0.20703125, 0.5504150390625, 0.81374625000000012, 1.0,
+    ]
+    let from: [f64; 8] = [
+        0.0, 0.18625375000000055, 0.4495849609375, 0.5802469135802466,
+        0.79296875, 0.9678955078125, 0.9976837500000002, 1.0,
+    ]
+    assert grid_ok(at(rush_into), into)
+    assert grid_ok(at(rush_from), from)
+}
+
+test "slow into and double smooth match python" {
+    let slow: [f64; 8] = [
+        0.0, 0.43588989435406728, 0.66143782776614768, 0.74535599249992979,
+        0.8660254037844386, 0.96824583655185426, 0.99498743710661997, 1.0,
+    ]
+    let double: [f64; 8] = [
+        0.0, 0.028960000000000007, 0.25, 0.39506172839506165,
+        0.5, 0.75, 0.97104000000000013, 1.0,
+    ]
+    assert grid_ok(at(slow_into), slow)
+    assert grid_ok(at(double_smooth), double)
+}
+
+test "there and back family matches python" {
+    let back: [f64; 8] = [
+        0.0, 0.057920000000000013, 0.5, 0.7901234567901233,
+        1.0, 0.5, 0.057919999999999965, 0.0,
+    ]
+    let pause: [f64; 8] = [
+        0.0, 0.16307999999999995, 0.896484375, 1.0,
+        1.0, 0.896484375, 0.16307999999999975, 0.0,
+    ]
+    assert grid_ok(at(there_and_back), back)
+    assert grid_ok(at(there_and_back_with_pause), pause)
+    assert rate_close(there_and_back_with_pause_ratio(0.2, 0.5), 0.9420800000000001)
+}
+
+test "running start and overshoot match python" {
+    let start: [f64; 8] = [
+        0.0, -0.05522750000000002, -0.1766357421875, -0.17421124828532242,
+        0.0703125, 0.7481689453125, 0.97625249999999997, 1.0,
+    ]
+    let over: [f64; 8] = [
+        0.0, 0.12196000000000004, 0.54296875, 0.78600823045267509,
+        1.125, 1.16015625, 1.0400399999999999, 1.0,
+    ]
+    assert grid_ok(at(running_start), start)
+    assert grid_ok(at(overshoot), over)
+    assert rate_close(running_start_pull(0.5, 0.0), 0.34375)
+    assert rate_close(overshoot_pull(0.3, 2.0), 0.9127799999999998)
+}
+
+test "wiggle lingering decay and squish match python" {
+    let wig: [f64; 8] = [
+        0.0, 0.034044521812780053, 0.5, 0.68426698570622302,
+        1.2246467991473532e-16, -0.5, -0.034044521812780039, 0.0,
+    ]
+    let linger: [f64; 8] = [
+        0.0, 0.125, 0.3125, 0.41666666666666663,
+        0.625, 0.9375, 1.0, 1.0,
+    ]
+    let decay: [f64; 8] = [
+        0.0, 0.63212055882855767, 0.91791500137610116, 0.96432600665274759,
+        0.99326205300091452, 0.99944691562985222, 0.99987659019591335, 0.99995460007023751,
+    ]
+    let squish: [f64; 8] = [0.0, 0.0, 0.0, 0.0, 0.5, 1.0, 1.0, 1.0]
+    let not_quite: [f64; 8] = [
+        0.0, 0.0059919999999999999, 0.072460937499999989, 0.14691358024691356,
+        0.34999999999999998, 0.62753906249999991, 0.69400799999999996, 0.69999999999999996,
+    ]
+    assert grid_ok(at(wiggle), wig)
+    assert grid_ok(at(lingering), linger)
+    assert grid_ok(at(exponential_decay), decay)
+    assert grid_ok(at(not_quite_there), not_quite)
+    let ts: [f64; 8] = [0.0, 0.1, 0.25, 1.0 / 3.0, 0.5, 0.75, 0.9, 1.0]
+    let squished: [f64; 8] = [
+        squish_rate_func(smooth, 0.4, 0.6, ts[0]),
+        squish_rate_func(smooth, 0.4, 0.6, ts[1]),
+        squish_rate_func(smooth, 0.4, 0.6, ts[2]),
+        squish_rate_func(smooth, 0.4, 0.6, ts[3]),
+        squish_rate_func(smooth, 0.4, 0.6, ts[4]),
+        squish_rate_func(smooth, 0.4, 0.6, ts[5]),
+        squish_rate_func(smooth, 0.4, 0.6, ts[6]),
+        squish_rate_func(smooth, 0.4, 0.6, ts[7]),
+    ]
+    assert grid_ok(squished, squish)
+    assert rate_close(wiggle_n(0.25, 4.0), 6.123233995736766e-17)
+    assert rate_close(exponential_decay_half_life(0.5, 0.2), 0.9179150013761012)
+    assert squish_rate_func(linear, 0.3, 0.3, 0.8) == 0.3
+}
+
+test "stored rates are fn f64 to f64" {
+    let f: fn(f64) -> f64 = smooth
+    assert rate_close(f(0.3), smooth(0.3))
+    let g: fn(f64) -> f64 = there_and_back
+    assert rate_close(g(0.25), 0.5)
+}

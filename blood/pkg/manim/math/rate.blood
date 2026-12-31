@@ -1,0 +1,171 @@
+namespace manim.math
+
+/// Alpha unchanged. Python `linear`. A stored rate: `fn(f64) -> f64`.
+pub fn linear(t: f64) -> f64 { t }
+
+/// Smooth rate with zero first and second derivatives at 0 and 1.
+///
+/// Python `smooth`. Equivalent to `bezier([0, 0, 0, 1, 1, 1])`, written as the
+/// closed form the Python uses so the two stay within an ulp of each other.
+pub fn smooth(t: f64) -> f64 {
+    let s = 1.0 - t
+    (t * t * t) * (10.0 * s * s + 5.0 * s * t + t * t)
+}
+
+/// Rush in: the first half of `smooth`, stretched to the whole interval.
+///
+/// Python `rush_into`.
+pub fn rush_into(t: f64) -> f64 {
+    2.0 * smooth(0.5 * t)
+}
+
+/// Rush out: the second half of `smooth`, stretched to the whole interval.
+///
+/// Python `rush_from`.
+pub fn rush_from(t: f64) -> f64 {
+    2.0 * smooth(0.5 * (t + 1.0)) - 1.0
+}
+
+/// Quarter-circle ease, `sqrt(1 - (1 - t)^2)`. Python `slow_into`.
+pub fn slow_into(t: f64) -> f64 {
+    std.f64.sqrt(1.0 - (1.0 - t) * (1.0 - t))
+}
+
+/// Two smooth halves. Python `double_smooth`. `t == 0.5` takes the second half.
+pub fn double_smooth(t: f64) -> f64 {
+    if t < 0.5 {
+        0.5 * smooth(2.0 * t)
+    } else {
+        0.5 * (1.0 + smooth(2.0 * t - 1.0))
+    }
+}
+
+/// Out and back, smooth, peaking at 1 when `t` is 0.5. Python `there_and_back`.
+pub fn there_and_back(t: f64) -> f64 {
+    let new_t = if t < 0.5 { 2.0 * t } else { 2.0 * (1.0 - t) }
+    smooth(new_t)
+}
+
+/// `there_and_back` with a flat 1 in the middle. Pause ratio defaults to `1/3`.
+///
+/// Python `there_and_back_with_pause`. This is the stored `fn(f64) -> f64`.
+/// A different pause is `there_and_back_with_pause_ratio`.
+pub fn there_and_back_with_pause(t: f64) -> f64 {
+    there_and_back_with_pause_ratio(t, 1.0 / 3.0)
+}
+
+/// `there_and_back_with_pause` with an explicit pause ratio.
+///
+/// The flat stretch is centered on 0.5 and has width `pause_ratio`.
+pub fn there_and_back_with_pause_ratio(t: f64, pause_ratio: f64) -> f64 {
+    let a = 2.0 / (1.0 - pause_ratio)
+    if t < 0.5 - pause_ratio / 2.0 {
+        smooth(a * t)
+    } else if t < 0.5 + pause_ratio / 2.0 {
+        1.0
+    } else {
+        smooth(a - a * t)
+    }
+}
+
+/// Ease that pulls backward before moving. Pull factor defaults to `-0.5`.
+///
+/// Python `running_start`. Stored `fn(f64) -> f64`. A different pull is
+/// `running_start_pull`.
+pub fn running_start(t: f64) -> f64 {
+    running_start_pull(t, -0.5)
+}
+
+/// `running_start` with an explicit pull factor.
+///
+/// Bezier controls `[0, 0, pull, pull, 1, 1, 1]`, the same sum the Python calls.
+pub fn running_start_pull(t: f64, pull_factor: f64) -> f64 {
+    let points: [f64; 7] = [0.0, 0.0, pull_factor, pull_factor, 1.0, 1.0, 1.0]
+    bezier_scalar(points, t)
+}
+
+/// Ease that passes the end and comes back. Pull factor defaults to `1.5`.
+///
+/// Python `overshoot`. Stored `fn(f64) -> f64`. A different pull is `overshoot_pull`.
+pub fn overshoot(t: f64) -> f64 {
+    overshoot_pull(t, 1.5)
+}
+
+/// `overshoot` with an explicit pull factor.
+///
+/// Bezier controls `[0, 0, pull, pull, 1, 1]`.
+pub fn overshoot_pull(t: f64, pull_factor: f64) -> f64 {
+    let points: [f64; 6] = [0.0, 0.0, pull_factor, pull_factor, 1.0, 1.0]
+    bezier_scalar(points, t)
+}
+
+/// `0.7 * smooth(t)`. Python `not_quite_there` with its default function and proportion.
+///
+/// Stored `fn(f64) -> f64`. A stored rate cannot capture, so a different function
+/// or proportion is `not_quite_there_with`, which takes `t` instead of returning
+/// a closure.
+pub fn not_quite_there(t: f64) -> f64 {
+    not_quite_there_with(smooth, 0.7, t)
+}
+
+/// `proportion * func(t)`. Python `not_quite_there(func, proportion)(t)`.
+pub fn not_quite_there_with(func: fn(f64) -> f64, proportion: f64, t: f64) -> f64 {
+    proportion * func(t)
+}
+
+/// There-and-back times a sine. Two wiggles. Python `wiggle` with its default.
+///
+/// Stored `fn(f64) -> f64`. A different count is `wiggle_n`.
+pub fn wiggle(t: f64) -> f64 {
+    wiggle_n(t, 2.0)
+}
+
+/// `there_and_back(t) * sin(wiggles * pi * t)`. Python `wiggle(t, wiggles)`.
+pub fn wiggle_n(t: f64, wiggles: f64) -> f64 {
+    there_and_back(t) * std.f64.sin(wiggles * std.f64.PI * t)
+}
+
+/// Run `func` only on `[a, b]`, holding the endpoint values outside it.
+///
+/// Python `squish_rate_func`. A stored rate cannot capture `func`, `a`, and `b`,
+/// so this takes `t` instead of returning a closure. `a == b` returns `a`.
+pub fn squish_rate_func(func: fn(f64) -> f64, a: f64, b: f64, t: f64) -> f64 {
+    if a == b { return a }
+    if t < a { return func(0.0) }
+    if t > b { return func(1.0) }
+    func((t - a) / (b - a))
+}
+
+/// Linear rate squished to `[0, 0.8]`, then held at 1. Python `lingering`.
+pub fn lingering(t: f64) -> f64 {
+    squish_rate_func(linear, 0.0, 0.8, t)
+}
+
+/// `1 - exp(-t / 0.1)`. Python `exponential_decay` with its default half-life.
+///
+/// Stored `fn(f64) -> f64`. A different half-life is `exponential_decay_half_life`.
+pub fn exponential_decay(t: f64) -> f64 {
+    exponential_decay_half_life(t, 0.1)
+}
+
+/// `1 - exp(-t / half_life)`. Python `exponential_decay(t, half_life)`.
+pub fn exponential_decay_half_life(t: f64, half_life: f64) -> f64 {
+    1.0 - std.f64.exp(-t / half_life)
+}
+
+/// Scalar bezier, the sum in `utils/bezier.py`. Integer powers, so `0 ** 0` is 1.
+priv fn bezier_scalar(points: [f64], t: f64) -> f64 {
+    let n = points.len() - 1
+    let sum = 0.0
+    for k in 0..points.len() {
+        let coeff = choose(n, k).to_f64()
+        sum += pow_u(1.0 - t, n - k) * pow_u(t, k) * coeff * points[k]
+    }
+    sum
+}
+
+priv fn pow_u(base: f64, exp: u64) -> f64 {
+    let acc = 1.0
+    for _i in 0..exp { acc *= base }
+    acc
+}

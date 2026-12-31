@@ -1,0 +1,87 @@
+namespace manim.math
+
+priv fn path_close(a: f64, b: f64) -> bool {
+    std.f64.abs(a - b) <= 1.0e-9
+}
+
+priv fn close_point(p: math.DVec3, x: f64, y: f64, z: f64) -> bool {
+    path_close(p.x, x) && path_close(p.y, y) && path_close(p.z, z)
+}
+
+test "direction constants match python and math axes" {
+    assert ORIGIN == math.DVec3.ZERO
+    assert UP == math.DVec3.Y
+    assert DOWN == math.DVec3.NEG_Y
+    assert RIGHT == math.DVec3.X
+    assert LEFT == math.DVec3.NEG_X
+    assert OUT == math.DVec3.Z
+    assert IN == math.DVec3.NEG_Z
+    assert X_AXIS == RIGHT
+    assert Y_AXIS == UP
+    assert Z_AXIS == OUT
+    assert close_point(UL, -1.0, 1.0, 0.0)
+    assert close_point(UR, 1.0, 1.0, 0.0)
+    assert close_point(DL, -1.0, -1.0, 0.0)
+    assert close_point(DR, 1.0, -1.0, 0.0)
+    assert PI == std.f64.PI
+    assert TAU == std.f64.TAU
+    assert path_close(180.0 * DEG, PI)
+    assert DEGREES == DEG
+    assert RADIANS == 1.0
+    assert STRAIGHT_PATH_THRESHOLD == 0.01
+}
+
+test "straight path matches python" {
+    let start = math.DVec3 { x: 1.0, y: 2.0, z: 3.0 }
+    let end = math.DVec3 { x: 4.0, y: -1.0, z: 0.5 }
+    assert close_point(straight_path(start, end, 0.0), 1.0, 2.0, 3.0)
+    assert close_point(straight_path(start, end, 0.25), 1.75, 1.25, 2.375)
+    assert close_point(straight_path(start, end, 0.5), 2.5, 0.5, 1.75)
+    assert close_point(straight_path(start, end, 1.0), 4.0, -1.0, 0.5)
+}
+
+test "arc paths match python" {
+    let start = math.DVec3 { x: 1.0, y: 2.0, z: 3.0 }
+    let end = math.DVec3 { x: 4.0, y: -1.0, z: 0.5 }
+    let quarter = std.f64.PI / 2.0
+    assert close_point(path_along_arc(start, end, 0.0, quarter), 1.0, 2.0, 3.0)
+    assert close_point(path_along_arc(start, end, 0.25, quarter), 1.22836140246614, 0.85194970290473071, 2.9048494156391085)
+    assert close_point(path_along_arc(start, end, 0.5, quarter), 1.8786796564403572, -0.12132034355964239, 2.6338834764831844)
+    assert close_point(path_along_arc(start, end, 0.75, quarter), 2.8519497029047303, -0.77163859753385999, 2.2283542904563625)
+    assert close_point(path_along_arc(start, end, 1.0, quarter), 4.0, -1.0, 1.75)
+    assert close_point(counterclockwise_path(start, end, 0.3), 0.40479662999886923, 0.16815238687628864, 2.4847315653655917)
+    assert close_point(clockwise_path(start, end, 0.3), 2.8318476131237116, 2.5952033700011308, 2.4847315653655917)
+}
+
+test "tiny arc is straight and a zero axis falls back to out" {
+    let start = math.DVec3 { x: 1.0, y: 2.0, z: 3.0 }
+    let end = math.DVec3 { x: 4.0, y: -1.0, z: 0.5 }
+    let tiny = path_along_arc(start, end, 0.4, 0.009)
+    assert tiny == straight_path(start, end, 0.4)
+    assert close_point(tiny, 2.2000000000000002, 0.79999999999999993, 1.9999999999999998)
+    let zero = path_along_arc_axis(start, end, 0.5, std.f64.PI / 3.0, ORIGIN)
+    assert close_point(zero, 2.0980762113533156, 0.098076211353316456, 2.8325317547305486)
+    assert close_point(path_along_arc(start, start, 0.4, std.f64.PI), 1.0, 2.0, 3.0)
+}
+
+test "per point arcs match python including the sign flip of a tiny angle" {
+    let starts = [
+        math.DVec3 { x: 0.0, y: 0.0, z: 0.0 },
+        math.DVec3 { x: 1.0, y: 0.0, z: 0.0 },
+        math.DVec3 { x: 0.0, y: 1.0, z: 0.0 },
+    ]
+    let ends = [
+        math.DVec3 { x: 1.0, y: 1.0, z: 0.0 },
+        math.DVec3 { x: 2.0, y: 0.5, z: 0.0 },
+        math.DVec3 { x: 0.5, y: 2.0, z: 1.0 },
+    ]
+    let pair = path_along_arc_points(starts, ends, 0.35, [0.2, 1.4], OUT)
+    assert pair.len() == 3
+    assert close_point(pair[0], 0.3725395133897661, 0.32700497572044729, 0.0)
+    assert close_point(pair[1], 1.3923543433182983, 0.081025235335303453, 0.0)
+    assert close_point(pair[2], 0.33456673860027719, 1.2554753076426424, 0.058833570694939219)
+    let per = path_along_arc_points(starts, ends, 0.35, [0.2, 0.5, -0.005], OUT)
+    assert close_point(per[0], 0.3725395133897661, 0.32700497572044729, 0.0)
+    assert close_point(per[1], 1.377141196011701, 0.11713783757538655, 0.0)
+    assert close_point(per[2], 0.17613721778071095, 1.3494306801701463, 3.0624968737069658e-06)
+}

@@ -1,0 +1,446 @@
+namespace manim.math
+
+/// Drop earlier copies and keep the last one, in that last-seen order.
+///
+/// Python `remove_list_redundancies`. Equality only, so it does not need `Hash`.
+pub fn remove_list_redundancies<T: Eq + Copy>(items: [T]) -> Vec<T> {
+    let kept: Vec<T> = []
+    if items.len() == 0 { return kept }
+    loop (i: u64 = items.len()) {
+        if i == 0 { break }
+        let idx = i - 1
+        let item = items[idx]
+        if !contains_eq(kept, item) { kept.push(item) }
+        continue(idx)
+    }
+    reverse(move kept)
+}
+
+/// Append `extra`, then keep the last copy of each item.
+///
+/// Python `list_update`. Later items win, which is how duplicates leave `base`.
+pub fn list_update<T: Eq + Copy>(base: [T], extra: [T]) -> Vec<T> {
+    let joined: Vec<T> = []
+    for item in base { joined.push(item) }
+    for item in extra { joined.push(item) }
+    remove_list_redundancies(joined)
+}
+
+/// Items of `base` that are not equal to any item of `drop`.
+///
+/// Python `list_difference_update`. Order of `base` is kept.
+pub fn list_difference_update<T: Eq + Copy>(base: [T], drop: [T]) -> Vec<T> {
+    let out: Vec<T> = []
+    for item in base {
+        if !contains_eq(drop, item) { out.push(item) }
+    }
+    out
+}
+
+/// `n` neighboring items, wrapping past the end back to the start.
+///
+/// Python `adjacent_n_tuples`. An empty list, or `n == 0`, is an empty result.
+/// One item and `n == 2` is the pair of that item with itself.
+pub fn adjacent_n_tuples<T: Copy>(objects: [T], n: u64) -> Vec<Vec<T>> {
+    let out: Vec<Vec<T>> = []
+    let len = objects.len()
+    if n == 0 || len == 0 { return out }
+    for i in 0..len {
+        let tuple: Vec<T> = []
+        for k in 0..n {
+            tuple.push(objects[(i + k) % len])
+        }
+        out.push(move tuple)
+    }
+    out
+}
+
+/// Neighboring pairs, wrapping the last item back to the first.
+///
+/// Python `adjacent_pairs`.
+pub fn adjacent_pairs<T: Copy>(objects: [T]) -> Vec<(T, T)> {
+    let out: Vec<(T, T)> = []
+    let len = objects.len()
+    if len == 0 { return out }
+    for i in 0..len {
+        out.push((objects[i], objects[(i + 1) % len]))
+    }
+    out
+}
+
+/// One run of items that share a property, in original order.
+///
+/// Python `batch_by_property` yields `(batch, prop)`.
+pub struct PropertyBatch<T, S> {
+    /// Items whose property was `prop`, in order.
+    pub items: Vec<T>
+    /// The shared property. A new value starts a new batch.
+    pub prop: S
+}
+
+/// Split `items` into runs of equal `prop` values.
+///
+/// Python `batch_by_property`. The closure may capture; it is not stored.
+pub fn batch_by_property<T: Copy, S: Eq + Copy>(items: [T], prop: T -> S) -> Vec<PropertyBatch<T, S>> {
+    let out: Vec<PropertyBatch<T, S>> = []
+    let cur: Vec<T> = []
+    let cur_prop: Option<S> = .None
+    for item in items {
+        let next = prop(item)
+        let same = if cur_prop is .Some(prev) { prev == next } else { false }
+        if same {
+            cur.push(item)
+        } else {
+            if cur.len() > 0 {
+                let .Some(prev) = cur_prop else { return out }
+                out.push(PropertyBatch { items: move cur, prop: prev })
+                cur = []
+            }
+            cur_prop = .Some(next)
+            cur.push(item)
+        }
+    }
+    if cur.len() > 0 {
+        let .Some(prev) = cur_prop else { return out }
+        out.push(PropertyBatch { items: move cur, prop: prev })
+    }
+    out
+}
+
+/// Split into runs where each item joins the previous one when `same` says so.
+///
+/// Python `batch_by_comparison`. `same` is asked about neighbors only, last of the
+/// run so far then the item being placed. The closure may capture; it is not stored.
+pub fn batch_by_comparison<T: Copy>(items: [T], same: (T, T) -> bool) -> Vec<Vec<T>> {
+    let out: Vec<Vec<T>> = []
+    for item in items {
+        if out.len() > 0 {
+            let last_run = out.len() - 1
+            let last_item = out[last_run][out[last_run].len() - 1]
+            if same(last_item, item) {
+                out[last_run].push(item)
+                continue
+            }
+        }
+        let run: Vec<T> = []
+        run.push(item)
+        out.push(move run)
+    }
+    out
+}
+
+/// Tile `items` until `length`, repeating from the start. Empty stays empty.
+///
+/// Python `resize_array` on a non-empty array. Numpy fills an empty numeric
+/// array with zeros; use `resize_f64` or `resize_points` for that.
+pub fn resize_array<T: Copy>(items: [T], length: u64) -> Vec<T> {
+    if items.len() == length { return items.to_vec() }
+    let out: Vec<T> = []
+    let n = items.len()
+    if n == 0 || length == 0 { return out }
+    for i in 0..length {
+        out.push(items[i % n])
+    }
+    out
+}
+
+/// `resize_array` for floats. An empty input becomes `length` zeros, as numpy does.
+pub fn resize_f64(items: [f64], length: u64) -> Vec<f64> {
+    if items.len() == 0 {
+        let out: Vec<f64> = []
+        for _i in 0..length { out.push(0.0) }
+        return out
+    }
+    resize_array(items, length)
+}
+
+/// `resize_array` for points, tiling whole points. An empty input becomes zeros.
+///
+/// Numpy `resize` of a `(0, 3)` array to `(length, 3)` is the zero rows this returns.
+pub fn resize_points(items: [math.DVec3], length: u64) -> Vec<math.DVec3> {
+    if items.len() == 0 {
+        let out: Vec<math.DVec3> = []
+        for _i in 0..length { out.push(math.DVec3.ZERO) }
+        return out
+    }
+    resize_array(items, length)
+}
+
+/// Sample `length` items, spreading indexes with integer division.
+///
+/// Python `resize_preserving_order` for a non-empty array:
+/// `arange(length) * len(items) // length`. Empty stays empty; `resize_preserving_order_f64`
+/// fills zeros the way numpy does for a 1-D empty array.
+pub fn resize_preserving_order<T: Copy>(items: [T], length: u64) -> Vec<T> {
+    if items.len() == length { return items.to_vec() }
+    let out: Vec<T> = []
+    let n = items.len()
+    if n == 0 || length == 0 { return out }
+    for i in 0..length {
+        out.push(items[i * n / length])
+    }
+    out
+}
+
+/// `resize_preserving_order` for floats. Empty input becomes `length` zeros.
+pub fn resize_preserving_order_f64(items: [f64], length: u64) -> Vec<f64> {
+    if items.len() == 0 {
+        let out: Vec<f64> = []
+        for _i in 0..length { out.push(0.0) }
+        return out
+    }
+    resize_preserving_order(items, length)
+}
+
+/// `resize_preserving_order` for points. Empty input becomes `length` zero points.
+///
+/// Numpy's empty path calls `np.resize(array, length)` and drops the trailing
+/// dimension. This keeps points, which is what a later resize of anchors needs.
+pub fn resize_preserving_order_points(items: [math.DVec3], length: u64) -> Vec<math.DVec3> {
+    if items.len() == 0 {
+        let out: Vec<math.DVec3> = []
+        for _i in 0..length { out.push(math.DVec3.ZERO) }
+        return out
+    }
+    resize_preserving_order(items, length)
+}
+
+/// Stretch `items` to `length` by linear interpolation along inclusive indexes.
+///
+/// Python `resize_with_interpolation`. A single item, or a constant array, is
+/// repeated. `mix(left, right, alpha)` is `(1 - alpha) * left + alpha * right`
+/// in the Python. An empty input returns empty; numpy indexes it and raises.
+pub fn resize_with_interpolation<T: Copy + Eq>(items: [T], length: u64, mix: (T, T, f64) -> T) -> Vec<T> {
+    if items.len() == length { return items.to_vec() }
+    if items.len() == 1 || array_is_constant(items) {
+        let out: Vec<T> = []
+        if items.len() == 0 { return out }
+        let first = items[0]
+        for _i in 0..length { out.push(first) }
+        return out
+    }
+    let out: Vec<T> = []
+    if length == 0 || items.len() == 0 { return out }
+    let last = items.len() - 1
+    for i in 0..length {
+        let pos = linspace_at(0.0, last.to_f64(), length, i)
+        let lh = std.f64.trunc(pos).to_u64()
+        let rh = std.f64.ceil(pos).to_u64()
+        let alpha = pos - lh.to_f64()
+        out.push(mix(items[lh], items[rh], alpha))
+    }
+    out
+}
+
+/// `resize_with_interpolation` for floats, using `(1 - a) * left + a * right`.
+pub fn resize_with_interpolation_f64(items: [f64], length: u64) -> Vec<f64> {
+    resize_with_interpolation(items, length) { left, right, alpha =>
+        (1.0 - alpha) * left + alpha * right
+    }
+}
+
+/// `resize_with_interpolation` for points, component-wise.
+pub fn resize_with_interpolation_points(items: [math.DVec3], length: u64) -> Vec<math.DVec3> {
+    resize_with_interpolation(items, length) { left, right, alpha =>
+        math.DVec3 {
+            x: (1.0 - alpha) * left.x + alpha * right.x
+            y: (1.0 - alpha) * left.y + alpha * right.y
+            z: (1.0 - alpha) * left.z + alpha * right.z
+        }
+    }
+}
+
+/// Repeat-sample both sequences up to the longer length.
+///
+/// Python `make_even`. Equal lengths are copied. If either side is empty and the
+/// other is not, numpy indexes the empty side and raises; this returns two empty
+/// vecs rather than trapping.
+pub fn make_even<T: Copy, S: Copy>(left: [T], right: [S]) -> (Vec<T>, Vec<S>) {
+    let len1 = left.len()
+    let len2 = right.len()
+    if len1 == len2 { return (left.to_vec(), right.to_vec()) }
+    if len1 == 0 || len2 == 0 { return ([], []) }
+    let new_len = if len1 > len2 { len1 } else { len2 }
+    let a: Vec<T> = []
+    let b: Vec<S> = []
+    for n in 0..new_len {
+        a.push(left[(n * len1) / new_len])
+        b.push(right[(n * len2) / new_len])
+    }
+    (move a, move b)
+}
+
+/// Same length and equal items. Python `arrays_match` without a shape tuple.
+pub fn arrays_match<T: Eq>(left: [T], right: [T]) -> bool {
+    if left.len() != right.len() { return false }
+    for i in 0..left.len() {
+        if left[i] != right[i] { return false }
+    }
+    true
+}
+
+/// True when every item equals the first. Empty is false.
+///
+/// Python `array_is_constant`.
+pub fn array_is_constant<T: Eq>(items: [T]) -> bool {
+    if items.len() == 0 { return false }
+    let first = items[0]
+    for item in items {
+        if item != first { return false }
+    }
+    true
+}
+
+/// Where each member sits inside its own run, given the run lengths.
+///
+/// Python `index_within_group`. `[3, 0, 2]` is `[0, 1, 2, 0, 1]`. A zero count
+/// adds nothing.
+pub fn index_within_group(counts: [u64]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for count in counts {
+        for i in 0..count { out.push(i) }
+    }
+    out
+}
+
+/// The larger of the two values. `alpha` is ignored.
+///
+/// Python `keep_larger` for a scalar. Counts must not be blended.
+pub fn keep_larger(start: f64, end: f64, alpha: f64) -> f64 {
+    let _ = alpha
+    std.f64.max(start, end)
+}
+
+/// Component-wise `keep_larger`. `alpha` is ignored.
+pub fn keep_larger_point(start: math.DVec3, end: math.DVec3, alpha: f64) -> math.DVec3 {
+    let _ = alpha
+    math.DVec3.max(start, end)
+}
+
+/// `1 / (1 + exp(-x))`. Python `sigmoid`, scalar only.
+pub fn sigmoid(x: f64) -> f64 {
+    1.0 / (1.0 + std.f64.exp(-x))
+}
+
+/// Binomial coefficient `C(n, k)`. Python `choose` / `math.comb`.
+///
+/// `k > n` is 0. The product is `u64`; a coefficient that does not fit traps,
+/// which bezier degrees in this port do not.
+pub fn choose(n: u64, k: u64) -> u64 {
+    if k > n { return 0 }
+    let kk = k
+    if kk > n - kk { kk = n - kk }
+    let acc: u64 = 1
+    for i in 0..kk {
+        acc = acc * (n - i) / (i + 1)
+    }
+    acc
+}
+
+/// `int(prod(n, n-1, ..., n-r+1) / r!)`. Python `gen_choose`.
+///
+/// `r == 0` is 1. `r > n` is 0. The product is computed in f64, then truncated
+/// toward zero, matching `int` of the numpy product for values that fit.
+pub fn gen_choose(n: u64, r: u64) -> i64 {
+    if r == 0 { return 1 }
+    if r > n { return 0 }
+    let prod = 1.0
+    let k = n
+    loop {
+        if k <= n - r { break }
+        prod *= k.to_f64()
+        k -= 1
+    }
+    let fact = 1.0
+    for i in 1..=r { fact *= i.to_f64() }
+    std.f64.trunc(prod / fact).to_i64()
+}
+
+/// Clamp `a` into `[min_a, max_a]`, checking the low bound first.
+///
+/// Python `clip`. If `min_a > max_a`, a value below `min_a` still returns
+/// `min_a`, which is not what `std.f64.clamp` does.
+pub fn clip(a: f64, min_a: f64, max_a: f64) -> f64 {
+    if a < min_a { min_a }
+    else if a > max_a { max_a }
+    else { a }
+}
+
+/// Divide, with an optional stand-in for `0 / 0`.
+///
+/// Python `fdiv` on scalars. `zero_over_zero` of `.None` yields NaN for `0 / 0`,
+/// matching `numpy.true_divide`. Other divisions are ordinary f64 division.
+pub fn fdiv(a: f64, b: f64, zero_over_zero: Option<f64> = .None) -> f64 {
+    if a == 0.0 && b == 0.0 {
+        if zero_over_zero is .Some(value) { return value }
+        return std.f64.NAN
+    }
+    a / b
+}
+
+/// Find `x` in `[lower_bound, upper_bound]` with `function(x)` near `target`.
+///
+/// Python `binary_search`. `.None` when the target is outside the endpoint
+/// values and the function is not moving toward it. `tolerance` defaults to
+/// `1e-4`. The closure may capture; it is not stored.
+pub fn binary_search(function: f64 -> f64, target: f64, lower_bound: f64, upper_bound: f64, tolerance: f64 = 0.0001) -> Option<f64> {
+    let lh = lower_bound
+    let rh = upper_bound
+    let mh = (lh + rh) / 2.0
+    while std.f64.abs(rh - lh) > tolerance {
+        let lx = function(lh)
+        let mx = function(mh)
+        let rx = function(rh)
+        if lx == target { return .Some(lh) }
+        if rx == target { return .Some(rh) }
+        if lx <= target && rx >= target {
+            if mx > target { rh = mh } else { lh = mh }
+        } else if lx > target && rx < target {
+            let swap = lh
+            lh = rh
+            rh = swap
+        } else {
+            return .None
+        }
+        mh = (lh + rh) / 2.0
+    }
+    .Some(mh)
+}
+
+/// First `n_bytes` hex characters of SHA-256, lowercase.
+///
+/// Python `hash_string`. `n_bytes` counts hex characters, not hash bytes, and
+/// defaults to 16. A request longer than the digest returns the whole digest.
+pub fn hash_string(text: str, n_bytes: u64 = 16) -> str {
+    let digest = std.crypto.sha256(std.bytes.of_str(text))
+    let hex = std.enc.hex_str(digest)
+    if n_bytes >= hex.len() { hex } else { hex[..n_bytes].clone() }
+}
+
+/// Inclusive sample `i` of `count` from `start` to `stop`. Numpy `linspace`.
+///
+/// `count <= 1` returns `start`. The last index is exactly `stop`.
+priv fn linspace_at(start: f64, stop: f64, count: u64, i: u64) -> f64 {
+    if count <= 1 { return start }
+    if i >= count - 1 { return stop }
+    let div = (count - 1).to_f64()
+    start + (stop - start) * (i.to_f64() / div)
+}
+
+priv fn contains_eq<T: Eq>(items: [T], needle: T) -> bool {
+    for item in items {
+        if item == needle { return true }
+    }
+    false
+}
+
+priv fn reverse<T: Copy>(move items: Vec<T>) -> Vec<T> {
+    let out: Vec<T> = []
+    if items.len() == 0 { return out }
+    loop (i: u64 = items.len()) {
+        if i == 0 { break }
+        out.push(items[i - 1].clone())
+        continue(i - 1)
+    }
+    out
+}
