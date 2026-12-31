@@ -1,0 +1,252 @@
+{
+  "cases": [
+    {
+      "error": "TypeError",
+      "label": "default",
+      "message": "CubicBezier.__init__() missing 4 required positional arguments: 'a0', 'h0', 'h1', and 'a1'",
+      "note": "four control points are required",
+      "options": {}
+    },
+    {
+      "class": "CubicBezier",
+      "fill_rgba": [
+        0.5333333611488342,
+        0.5333333611488342,
+        0.5333333611488342,
+        0.0
+      ],
+      "fill_rgba_end": [
+        0.5333333611488342,
+        0.5333333611488342,
+        0.5333333611488342,
+        0.0
+      ],
+      "label": "required_only",
+      "note": "Stored points are the quadratic approximation, not the four cubic controls.",
+      "options": {
+        "positional": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.1,
+            0.0
+          ],
+          [
+            2.0,
+            0.1,
+            0.0
+          ],
+          [
+            3.0,
+            0.0,
+            0.0
+          ]
+        ]
+      },
+      "parts": [],
+      "point_count": 5,
+      "points": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.75,
+          0.07500000298023224,
+          0.0
+        ],
+        [
+          1.5,
+          0.07500000298023224,
+          0.0
+        ],
+        [
+          2.25,
+          0.07500000298023224,
+          0.0
+        ],
+        [
+          3.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "stroke_rgba": [
+        [
+          0.8666666746139526,
+          0.8666666746139526,
+          0.8666666746139526,
+          1.0
+        ],
+        [
+          0.8666666746139526,
+          0.8666666746139526,
+          0.8666666746139526,
+          1.0
+        ],
+        [
+          0.8666666746139526,
+          0.8666666746139526,
+          0.8666666746139526,
+          1.0
+        ],
+        [
+          0.8666666746139526,
+          0.8666666746139526,
+          0.8666666746139526,
+          1.0
+        ],
+        [
+          0.8666666746139526,
+          0.8666666746139526,
+          0.8666666746139526,
+          1.0
+        ]
+      ],
+      "stroke_width": [
+        4.0,
+        4.0,
+        4.0,
+        4.0,
+        4.0
+      ],
+      "subpath_range": [
+        [
+          0.0,
+          4.0
+        ],
+        [
+          1.0,
+          3.0
+        ],
+        [
+          2.0,
+          2.0
+        ],
+        [
+          3.0,
+          1.0
+        ],
+        [
+          4.0,
+          0.0
+        ]
+      ]
+    },
+    {
+      "class": "CubicBezier",
+      "fill_rgba": [
+        0.5333333611488342,
+        0.5333333611488342,
+        0.5333333611488342,
+        0.0
+      ],
+      "fill_rgba_end": [
+        0.5333333611488342,
+        0.5333333611488342,
+        0.5333333611488342,
+        0.0
+      ],
+      "label": "simple_approx",
+      "note": "Same controls as required_only. The angle is under 45 degrees, so this flag takes the intersection shortcut.",
+      "options": {
+        "positional": [
+          [
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            1.0,
+            0.1,
+            0.0
+          ],
+          [
+            2.0,
+            0.1,
+            0.0
+          ],
+          [
+            3.0,
+            0.0,
+            0.0
+          ]
+        ],
+        "use_simple_quadratic_approx": true
+      },
+      "parts": [],
+      "point_count": 3,
+      "points": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.5,
+          0.15000000596046448,
+          0.0
+        ],
+        [
+          3.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "stroke_rgba": [
+        [
+          0.8666666746139526,
+          0.8666666746139526,
+          0.8666666746139526,
+          1.0
+        ],
+        [
+          0.8666666746139526,
+          0.8666666746139526,
+          0.8666666746139526,
+          1.0
+        ],
+        [
+          0.8666666746139526,
+          0.8666666746139526,
+          0.8666666746139526,
+          1.0
+        ]
+      ],
+      "stroke_width": [
+        4.0,
+        4.0,
+        4.0
+      ],
+      "subpath_range": [
+        [
+          0.0,
+          2.0
+        ],
+        [
+          1.0,
+          1.0
+        ],
+        [
+          2.0,
+          0.0
+        ]
+      ]
+    }
+  ],
+  "kind": "geometry",
+  "name": "CubicBezier",
+  "notes": [
+    "points, stroke_rgba, stroke_width, subpath_range, fill_rgba and fill_rgba_end are float() of the float32 values stored on the mobject.",
+    "stroke_width is one float per point, in point order. It is not always constant.",
+    "parts are direct submobjects, in order, with the same fields. A DashedLine root has no points; the dashes are the parts.",
+    "subpath_range is uploaded with the point records. A null curve is a handle sitting on the previous anchor."
+  ],
+  "number_dtype": "float32",
+  "source": "manimlib/mobject/geometry.py:1238"
+}

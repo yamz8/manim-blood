@@ -1,0 +1,193 @@
+{
+  "comparison": {
+    "data_fixture_abs_tol": {
+      "f32": 1e-05,
+      "f64": 1e-09
+    },
+    "pixel_tolerance": null,
+    "pixel_tolerance_note": "Unset until a second driver is measured. Do not invent a number. See blood/tools/ref/README.md.",
+    "same_renderer_same_gpu_noise": {
+      "fills_sha256": "bb90b4664cb588baed71c8a9e465dfd59f8c13147161deb7cb1fb9588ae62a14",
+      "note": "SP-5. Fills recaptured byte-identical on this GPU. Not a cross-driver tolerance.",
+      "value": 0
+    }
+  },
+  "encoding": {
+    "bool": "JSON true or false",
+    "color_result": {
+      "hex": "#RRGGBB",
+      "rgb": "three JSON numbers"
+    },
+    "complex": {
+      "im": "JSON number",
+      "re": "JSON number"
+    },
+    "float": "JSON number, never a string",
+    "geometry_points": "list of [x, y, z] from data['point']. Each component is float() of the stored float32, not a higher-precision recomputation.",
+    "int": "JSON integer, including uint8 channels",
+    "vector_input": "list of numbers, passed into Python as a float64 ndarray"
+  },
+  "geometry": {
+    "case": {
+      "error": "exception name, if the constructor failed",
+      "fill_rgba": "four floats from the uniform block",
+      "fill_rgba_end": "four floats from the uniform block",
+      "options": "arguments passed in. positional holds required positionals.",
+      "parts": "direct submobjects, same fields, recursive",
+      "point_count": "len(points)",
+      "points": "float32 point column",
+      "stroke_rgba": "one [r, g, b, a] per point",
+      "stroke_width": "one float per point, not always constant",
+      "subpath_range": "one [back, on] per point. Uploaded with the records."
+    },
+    "file": "blood/fixtures/geometry/<snake_case_class>.json",
+    "kind": "geometry"
+  },
+  "math": {
+    "case": {
+      "args": "object of inputs",
+      "error": "exception name, or non_finite",
+      "label": "stable name of the sample",
+      "result": "output, omitted when error is set"
+    },
+    "file": "blood/fixtures/math/<module>.json",
+    "kind": "math"
+  },
+  "reference_frames": {
+    "copied": [
+      "Fills",
+      "Strokes",
+      "ClippedInThree",
+      "Surfaces",
+      "TransparentSurfaces",
+      "DotsAndVectors",
+      "ByCode",
+      "DrawnTogether",
+      "AnimShapes",
+      "AnimSorted",
+      "TexturedAndImages",
+      "Videos",
+      "Filtering",
+      "VideoPlayback"
+    ],
+    "fills_sha256": "bb90b4664cb588baed71c8a9e465dfd59f8c13147161deb7cb1fb9588ae62a14",
+    "manifest": "blood/fixtures/refs/MANIFEST.txt",
+    "quality": "l",
+    "resolution": [
+      854,
+      480
+    ],
+    "skipped_tex": [
+      "PartialDraws",
+      "TextAndTex",
+      "ClipPlanes",
+      "FixedInFrame",
+      "Zoomed",
+      "AnimWrite",
+      "AnimTransform",
+      "AnimTextTransform"
+    ],
+    "skipped_text": [
+      "AnimCamera",
+      "AnimUpdaters"
+    ],
+    "stills": "RGBA PNG",
+    "videos": {
+      "codec": "libx264rgb",
+      "crf": 0,
+      "pixel_format": "rgb24"
+    }
+  },
+  "sample_grid": {
+    "alphas": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "angles": {
+      "0": 0.0,
+      "pi": 3.141592653589793,
+      "pi/2": 1.5707963267948966
+    },
+    "deg": 0.017453292519943295,
+    "extra_angles": {
+      "-pi/2": -1.5707963267948966,
+      "pi/4": 0.7853981633974483,
+      "tau": 6.283185307179586
+    },
+    "named_colors": {
+      "BLACK": "#000000",
+      "BLUE": "#58C4DD",
+      "BLUE_E": "#1C758A",
+      "GREEN": "#83C167",
+      "GREY_A": "#DDDDDD",
+      "GREY_B": "#BBBBBB",
+      "GREY_C": "#888888",
+      "RED": "#FC6255",
+      "WHITE": "#FFFFFF",
+      "YELLOW": "#FFFF00"
+    },
+    "note": "Fixed inputs, not a random sample. Extra angles appear only in cases whose labels name them. Vectors are passed to Python as float64 ndarrays.",
+    "vectors2": {
+      "unit_x": [
+        1.0,
+        0.0
+      ],
+      "unit_y": [
+        0.0,
+        1.0
+      ],
+      "v12": [
+        1.0,
+        2.0
+      ],
+      "vneg": [
+        -0.5,
+        0.75
+      ],
+      "zero": [
+        0.0,
+        0.0
+      ]
+    },
+    "vectors3": {
+      "unit_x": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "unit_y": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "unit_z": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "v123": [
+        1.0,
+        2.0,
+        3.0
+      ],
+      "vneg": [
+        -1.0,
+        0.5,
+        -2.0
+      ],
+      "vxy_345": [
+        3.0,
+        4.0,
+        0.0
+      ],
+      "zero": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  }
+}
