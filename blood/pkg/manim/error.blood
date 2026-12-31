@@ -1,0 +1,41 @@
+namespace manim
+
+/// One error for the whole package, not a per-module error.
+///
+/// Variants are `Stale`, `FamilyShape`, `OutOfRange`, `Cycle`, and `Todo`.
+/// Adding a variant is a supervisor change. Do not add one in a later package
+/// without that change.
+@derive(Copy, Eq, Show)
+pub enum Error {
+    /// The handle's generation does not match the slot, or the slot is free.
+    /// The slot is not read.
+    Stale
+    /// Family shapes differ. `align_family` is WP-14, not this package.
+    FamilyShape
+    /// An index is outside the children, the family, or the records.
+    OutOfRange
+    /// Adding a mob into its own family, including through a longer cycle.
+    /// Python only rejects a direct self-add.
+    Cycle
+    /// The signature is frozen and the body is not ported.
+    Todo
+}
+
+/// Registers one scene for `manim.run`.
+///
+/// `f` is stored, so it returns `Result` and does not `fail`. An inline closure
+/// in the user's `main` may still `fail` where it is not stored. Decision 001, item 7.
+pub fn scene(name: str, f: fn(mut manim.scene.Scene) -> Result<(), Error>) -> manim.scene.Registered {
+    manim.scene.Registered { name: name.clone(), f }
+}
+
+/// Parses `args` into `manim.scene.Options`, then stops.
+///
+/// The body is not the scene loop. It fails `Todo` once the types are real.
+/// `cli.Usage` is the parser's failure, not a new `Error` variant.
+pub fn run(scenes: Vec<manim.scene.Registered>, args: Vec<str>) -> () fails { Error, cli.Usage } {
+    let options = cli.parse<manim.scene.Options>(args)?
+    let _ = options
+    let _ = scenes
+    fail .Todo
+}

@@ -1,0 +1,16 @@
+namespace manim
+
+test "shift fails Todo" {
+    let w = manim.world.World.new()
+    let id = manim.world.MobId { index: 0, generation: 0 }
+    let shifted = try w.shift(id, math.DVec3.ZERO)
+    assert shifted is .Err(.Todo)
+}
+
+test "none is max index and zero is not none" {
+    let none = manim.world.MobId.none()
+    assert none.index == std.u32.MAX
+    let zero = manim.world.MobId { index: 0, generation: 0 }
+    assert zero.index == 0
+    assert zero != none
+}

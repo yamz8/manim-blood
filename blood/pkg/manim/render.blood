@@ -1,0 +1,73 @@
+namespace manim.render
+
+/// Size and rate of one frame. No GPU types.
+@derive(Copy, Eq, Show)
+pub struct Frame {
+    /// Width in pixels.
+    pub width: u32
+    /// Height in pixels.
+    pub height: u32
+    /// Frames per second.
+    pub fps: u32
+}
+
+/// Where a frame goes. Window targets arrive with `manim.window`, which this
+/// package does not name. Do not add that variant here.
+@derive(Copy, Eq, Show)
+pub enum Target {
+    /// CPU-side size of an offscreen target. Not a surface handle.
+    Offscreen { width: u32, height: u32 }
+}
+
+/// One recorded `Draw` call. A list of these is the tape, not a renderer.
+pub enum Call {
+    /// `begin_frame`.
+    BeginFrame { frame: Frame, target: Target }
+    /// `draw_records`. `vertices` is a count, not a buffer.
+    DrawRecords { records: Vec<f32>, uniforms: Vec<u8>, vertices: u64 }
+    /// `end_frame`.
+    EndFrame
+}
+
+/// Draw commands above the GPU. Tests and the core library use this, not wgpu.
+///
+/// No default layer. Tests provide `Draw.Tape`. Byte offsets and bind groups
+/// are WP-03. Do not freeze them here.
+pub service Draw {
+    /// Start a frame. The tape records the call and does not draw.
+    fn begin_frame(frame: Frame, target: Target) -> () fails { manim.Error }
+    /// Draw one record batch. `vertices` is a count, not a GPU handle.
+    /// `uniforms` are packed bytes. The mob's own uniform block stays `Vec<f32>` until WP-03.
+    fn draw_records(records: Vec<f32>, uniforms: Vec<u8>, vertices: u64) -> () fails { manim.Error }
+    /// Finish the frame. The tape records the call.
+    fn end_frame() -> () fails { manim.Error }
+}
+
+/// Readback for `Draw.Tape` only. A live device layer does not provide this.
+///
+/// Tests read the log here. Do not hide `Draw` behind a struct to get it.
+pub service Tape {
+    /// Calls recorded in this `provide` scope, in order.
+    fn calls() -> Vec<Call>
+}
+
+/// Recording layer. Stores calls in order. Not a renderer.
+pub layer Draw.Tape(): Draw, Tape {
+    let log: Shared<Mutex<Vec<Call>>> = Shared.new_mutex([])
+    fn begin_frame(frame: Frame, target: Target) -> () fails { manim.Error } {
+        log.with_mutex { mut calls =>
+            calls.push(.BeginFrame { frame, target })
+        }
+    }
+    fn draw_records(records: Vec<f32>, uniforms: Vec<u8>, vertices: u64) -> () fails { manim.Error } {
+        log.with_mutex { mut calls =>
+            calls.push(.DrawRecords { records: records.clone(), uniforms: uniforms.clone(), vertices })
+        }
+    }
+    fn end_frame() -> () fails { manim.Error } {
+        log.with_mutex { mut calls => calls.push(.EndFrame) }
+    }
+    fn calls() -> Vec<Call> {
+        log.with_mutex { mut calls => calls.clone() }
+    }
+}

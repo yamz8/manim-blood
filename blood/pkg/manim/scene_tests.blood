@@ -1,0 +1,55 @@
+namespace manim
+
+priv fn fills(mut s: manim.scene.Scene) -> Result<(), manim.Error> {
+    let _ = s
+    .Ok(())
+}
+
+test "scene accepts a Result function" {
+    let registered = manim.scene("Fills", fills)
+    assert registered.name == "Fills"
+    let scene = manim.scene.Scene.new()
+    let run = registered.f
+    let result = run(mut scene)
+    assert result is .Ok(_)
+}
+
+test "flags keep Python spellings" {
+    let idle = cli.parse<manim.scene.Options>([])?
+    assert idle.preview()
+    assert !idle.write_file
+    assert !idle.transparent
+    assert idle.fps == 30
+    assert idle.resolution == "1920x1080"
+    assert idle.color == "#333333"
+    assert idle.vcodec == "libx264"
+    assert idle.pix_fmt == "yuv420p"
+    assert idle.start_at_animation_number is .None
+    assert idle.video_dir is .None
+    assert idle.file_name is .None
+    let parsed = cli.parse<manim.scene.Options>([
+        "-w", "-s", "-l", "-m", "--hd", "--uhd", "-t",
+        "-n", "3,6", "-r", "1280x720", "--fps", "24", "-c", "#ffffff",
+        "--video_dir", "videos", "--file_name", "out", "--subdivide",
+        "--gif", "--vcodec", "libx264rgb", "--pix_fmt", "rgba", "-o",
+    ])?
+    assert parsed.write_file
+    assert !parsed.preview()
+    assert parsed.skip_animations
+    assert parsed.low_quality
+    assert parsed.medium_quality
+    assert parsed.hd
+    assert parsed.uhd
+    assert parsed.transparent
+    assert parsed.start_at_animation_number is .Some(n) && n == "3,6"
+    assert parsed.resolution == "1280x720"
+    assert parsed.fps == 24
+    assert parsed.color == "#ffffff"
+    assert parsed.video_dir is .Some(dir) && dir == "videos"
+    assert parsed.file_name is .Some(file) && file == "out"
+    assert parsed.subdivide
+    assert parsed.gif
+    assert parsed.vcodec == "libx264rgb"
+    assert parsed.pix_fmt == "rgba"
+    assert parsed.open
+}
