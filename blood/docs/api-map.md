@@ -106,3 +106,37 @@ WP-02 freeze. Paths are what `blood map` printed after `blood check`. "frozen" m
 | new | `manim.scene.Registered` | frozen | `name` plus the stored `Result` function. |
 
 `Mob` fields are private, so they are not separate public items. The frozen set is `kind`, `records: Vec<f32>`, `uniforms: Vec<f32>`, `children`, `parents`, `updaters`, `z_index: i32`, `depth_test`, `version: u64`, a cached box, a cached family, and `extra`. Do not change `uniforms` to `Vec<u8>` without the supervisor. WP-03 names the byte layout.
+
+## WP-11 bezier
+
+Points are `math.DVec3`. Blood has no overloads, so a Python function that accepted a scalar or a point is two functions. `n_components` has no default; Python's is 8.
+
+| Python or new | Blood path | State | Note |
+|---|---|---|---|
+| `CLOSED_THRESHOLD` | `manim.math.CLOSED_THRESHOLD` | new | `0.001`. Python defines it and never reads it. `is_closed` does not use it. |
+| `bezier` (points) | `manim.math.bezier` | new | Empty fails `OutOfRange`. One point returns that point. |
+| `bezier` (scalars) | `manim.math.bezier_f64` | new | Same basis. Rate functions use this form. |
+| `partial_bezier_points` | `manim.math.partial_bezier_points` | new | `a == 1` copies the last point. |
+| `partial_quadratic_bezier_points` | `manim.math.partial_quadratic_bezier_points` | new | Shortened quadratic. Points past the third are ignored. |
+| `interpolate` | `manim.math.interpolate` | new | `f64`. |
+| `interpolate` (point) | `manim.math.interpolate_point` | new | One alpha for the whole point. |
+| `outer_interpolate` | `manim.math.outer_interpolate` | new | One start, one end, a flat alpha list. A scalar alpha is `interpolate_point`. |
+| `set_array_by_interpolation` | `manim.math.set_array_by_interpolation` | new | Default lerp only. No custom `interp_func`. |
+| `integer_interpolate` | `manim.math.integer_interpolate` | new | Truncates toward zero. Residue uses a positive remainder. |
+| `mid` | `manim.math.mid` | new | `f64`. |
+| `mid` (point) | `manim.math.mid_point` | new | |
+| `inverse_interpolate` | `manim.math.inverse_interpolate` | new | `f64`. `0 / 0` is NaN. |
+| `inverse_interpolate` (point) | `manim.math.inverse_interpolate_point` | new | Component-wise. |
+| `match_interpolate` | `manim.math.match_interpolate` | new | `f64`. |
+| `match_interpolate` (point) | `manim.math.match_interpolate_point` | new | Component-wise. |
+| `quadratic_bezier_points_for_arc` | `manim.math.quadratic_bezier_points_for_arc` | new | `n_components` is required. Zero fails `OutOfRange`. |
+| `approx_smooth_quadratic_bezier_handles` | `manim.math.approx_smooth_quadratic_bezier_handles` | new | One point returns that point. Two return the midpoint. |
+| `smooth_quadratic_path` | `manim.math.smooth_quadratic_path` | new | fontTools is not called. Every cubic uses the fallback. |
+| `get_smooth_cubic_bezier_handle_points` | `manim.math.get_smooth_cubic_bezier_handle_points` | new | Closed curves use the wrapped rows. A zero pivot fails `OutOfRange`. |
+| `diag_to_matrix` | `manim.math.diag_to_matrix` | new | Scipy band storage to a dense row-major matrix. |
+| `is_closed` | `manim.math.is_closed` | new | `allclose` defaults, not `CLOSED_THRESHOLD`. Empty is false. |
+| `get_quadratic_approximation_of_cubic` | `manim.math.get_quadratic_approximation_of_cubic` | new | Lists of equal length. One curve is a one-element list. Five points per curve. Does not refuse. |
+| `get_smooth_quadratic_bezier_path_through` | `manim.math.get_smooth_quadratic_bezier_path_through` | new | Fallback only. Fewer than two points fails `OutOfRange`. |
+| `find_intersection` | not re-exported | dropped here | Python re-exports it from `space_ops`. A private copy serves the approximator. WP-10 owns the public function. |
+| new | `manim.math.solve_dense` | new | Partial pivoting. Replaces `scipy.linalg.solve`. `None` if a pivot is 0. |
+| new | `manim.math.solve_banded` | new | Replaces `scipy.linalg.solve_banded`. Expands the band and calls `solve_dense`. The spline band is lower 2, upper 1, not tridiagonal. |

@@ -1,0 +1,513 @@
+namespace manim.math
+
+priv fn p(x: f64, y: f64, z: f64) -> math.DVec3 {
+    math.DVec3.new(x, y, z)
+}
+
+priv fn xyz(xs: [f64]) -> Vec<math.DVec3> {
+    let out: Vec<math.DVec3> = []
+    let i: u64 = 0
+    while i + 2 < xs.len() {
+        out.push(p(xs[i], xs[i + 1], xs[i + 2]))
+        i += 3
+    }
+    out
+}
+
+priv fn near(got: f64, exp: f64) -> bool {
+    (got - exp).abs() < 1e-9
+}
+
+priv fn assert_pts(got: [math.DVec3], exp: [math.DVec3]) {
+    assert got.len() == exp.len()
+    for i in 0..got.len() {
+        assert near(got[i].x, exp[i].x)
+        assert near(got[i].y, exp[i].y)
+        assert near(got[i].z, exp[i].z)
+    }
+}
+
+test "empty bezier is out of range" {
+    let missed = try bezier([], 0.5)
+    assert missed is .Err(.OutOfRange)
+    let missed_f = try bezier_f64([], 0.5)
+    assert missed_f is .Err(.OutOfRange)
+    let missed_partial = try partial_bezier_points([], 0.0, 1.0)
+    assert missed_partial is .Err(.OutOfRange)
+    let missed_arc = try quadratic_bezier_points_for_arc(1.0, 0)
+    assert missed_arc is .Err(.OutOfRange)
+    let missed_approx = try approx_smooth_quadratic_bezier_handles([])
+    assert missed_approx is .Err(.OutOfRange)
+    let missed_through = try get_smooth_quadratic_bezier_path_through([p(1.0, 2.0, 3.0)])
+    assert missed_through is .Err(.OutOfRange)
+}
+
+test "one point is itself at every t" {
+    let only = [p(1.0, 2.0, 3.0)]
+    assert_pts([bezier(only, 0.0)?], only)
+    assert_pts([bezier(only, 0.3)?], only)
+    assert_pts([bezier(only, 1.0)?], only)
+    assert_pts(partial_bezier_points(only, 0.0, 1.0)?, only)
+    assert_pts(partial_bezier_points(only, 1.0, 1.0)?, only)
+    assert_pts(approx_smooth_quadratic_bezier_handles(only)?, only)
+    assert_pts(smooth_quadratic_path(only)?, only)
+    let handles = get_smooth_cubic_bezier_handle_points(only)?
+    assert handles.0.len() == 0
+    assert handles.1.len() == 0
+    assert is_closed(only)
+    assert !is_closed([])
+}
+
+test "scalar bezier matches the rate-function sample" {
+    let controls: Vec<f64> = [0.0, 0.0, 1.5, 1.5, 1.0, 1.0]
+    assert near(bezier_f64(controls, 0.0)?, 0.0)
+    assert near(bezier_f64(controls, 0.3)?, 0.6922799999999998)
+    assert near(bezier_f64(controls, 1.0)?, 1.0)
+}
+
+test "bezier and partial on a five-point sample" {
+    let anchors = [
+        p(0.0, 0.0, 0.0),
+        p(1.0, 2.0, 0.0),
+        p(3.0, 2.5, 0.0),
+        p(4.0, 0.0, 0.0),
+        p(5.0, 1.0, 0.0),
+    ]
+    assert_pts([bezier(anchors, 0.0)?], [p(0.0, 0.0, 0.0)])
+    assert_pts([bezier(anchors, 0.25)?], [p(1.26171875, 1.375, 0.0)])
+    assert_pts([bezier(anchors, 0.5)?], [p(2.6875, 1.5, 0.0)])
+    assert_pts([bezier(anchors, 0.75)?], [p(3.94921875, 0.9375, 0.0)])
+    assert_pts([bezier(anchors, 1.0)?], [p(5.0, 1.0, 0.0)])
+    let partial = partial_bezier_points(anchors, 0.2, 0.8)?
+    assert_pts(partial, xyz([
+        0.98080000000000034, 1.2048000000000005, 0.0,
+        1.8112000000000008, 1.7952000000000004, 0.0,
+        2.756800000000001, 1.7448000000000006, 0.0,
+        3.515200000000001, 1.0751999999999999, 0.0,
+        4.1728000000000005, 0.8448, 0.0,
+    ]))
+    let stuck = partial_bezier_points(anchors, 1.0, 1.0)?
+    assert stuck.len() == 5
+    for point in stuck {
+        assert_pts([point], [p(5.0, 1.0, 0.0)])
+    }
+}
+
+test "partial quadratic matches its own evaluation and a == 1" {
+    let q = [p(0.0, 0.0, 0.0), p(1.0, 2.0, 0.0), p(3.0, 0.0, 0.0)]
+    assert_pts(partial_quadratic_bezier_points(q, 0.0, 1.0)?, q)
+    assert_pts(partial_quadratic_bezier_points(q, 0.25, 0.75)?, xyz([
+        0.5625, 0.75, 0.0,
+        1.1875, 1.25, 0.0,
+        2.0625, 0.75, 0.0,
+    ]))
+    let general = partial_bezier_points(q, 0.25, 0.75)?
+    assert_pts(general, xyz([
+        0.5625, 0.75, 0.0,
+        1.1875, 1.25, 0.0,
+        2.0625, 0.75000000000000011, 0.0,
+    ]))
+    let end = partial_quadratic_bezier_points(q, 1.0, 1.0)?
+    assert end.len() == 3
+    for point in end {
+        assert_pts([point], [p(3.0, 0.0, 0.0)])
+    }
+    let short = try partial_quadratic_bezier_points([p(1.0, 0.0, 0.0)], 0.2, 0.4)
+    assert short is .Err(.OutOfRange)
+}
+
+test "interpolate family and integer residues" {
+    assert near(interpolate(1.5, 4.5, 0.25), 2.25)
+    assert_pts([interpolate_point(p(0.0, 1.0, 2.0), p(3.0, 5.0, 8.0), 0.5)], [p(1.5, 3.0, 5.0)])
+    assert_pts(
+        outer_interpolate(p(0.0, 1.0, 2.0), p(3.0, 5.0, 8.0), [0.0, 0.5, 1.0]),
+        xyz([0.0, 1.0, 2.0, 1.5, 3.0, 5.0, 3.0, 5.0, 8.0]),
+    )
+    assert near(inverse_interpolate(2.0, 6.0, 3.0), 0.25)
+    assert_pts(
+        [inverse_interpolate_point(p(0.0, 0.0, 0.0), p(2.0, 4.0, 8.0), p(1.0, 1.0, 2.0))],
+        [p(0.5, 0.25, 0.25)],
+    )
+    assert near(match_interpolate(10.0, 20.0, 2.0, 6.0, 3.0), 12.5)
+    assert near(mid(1.0, 5.0), 3.0)
+    assert_pts([mid_point(p(1.0, 2.0, 3.0), p(3.0, 6.0, 9.0))], [p(2.0, 4.0, 6.0)])
+    let (index, residue) = integer_interpolate(0, 10, 0.46)
+    assert index == 4
+    assert near(residue, 0.6000000000000005)
+    let (index, residue) = integer_interpolate(0, 10, 0.0)
+    assert index == 0 && residue == 0.0
+    let (index, residue) = integer_interpolate(0, 10, 1.0)
+    assert index == 9 && residue == 1.0
+    let (index, residue) = integer_interpolate(0, 10, 1.5)
+    assert index == 9 && residue == 1.0
+    let (index, residue) = integer_interpolate(0, 10, -0.2)
+    assert index == 0 && residue == 0.0
+    let (index, residue) = integer_interpolate(10, 0, 0.46)
+    assert index == 5
+    assert near(residue, 0.39999999999999947)
+    let (index, residue) = integer_interpolate(-3, 4, 0.2)
+    assert index == -1
+    assert near(residue, 0.40000000000000013)
+    let (index, residue) = integer_interpolate(5, 5, 0.3)
+    assert index == 5 && near(residue, 0.0)
+}
+
+test "set_array_by_interpolation writes the default lerp" {
+    let arr = [p(0.0, 0.0, 0.0), p(9.0, 9.0, 9.0)]
+    let left = [p(0.0, 0.0, 0.0), p(1.0, 1.0, 1.0)]
+    let right = [p(2.0, 4.0, 6.0), p(3.0, 5.0, 7.0)]
+    set_array_by_interpolation(mut arr, left, right, 0.25)?
+    assert_pts(arr, [p(0.5, 1.0, 1.5), p(1.5, 2.0, 2.5)])
+    let bad = try set_array_by_interpolation(mut arr, [p(0.0, 0.0, 0.0)], right, 0.5)
+    assert bad is .Err(.OutOfRange)
+}
+
+test "arc points match numpy linspace" {
+    let quarter = quadratic_bezier_points_for_arc(std.f64.PI / 2.0, 8)?
+    assert quarter.len() == 17
+    assert_pts(quarter, xyz([
+        1.0, 0.0, 0.0,
+        1.0, 0.098491403357164248, 0.0,
+        0.98078528040323043, 0.19509032201612825, 0.0,
+        0.96157056080646086, 0.29168924067509222, 0.0,
+        0.92387953251128674, 0.38268343236508978, 0.0,
+        0.88618850421611262, 0.47367762405508723, 0.0,
+        0.83146961230254524, 0.55557023301960218, 0.0,
+        0.77675072038897786, 0.63746284198411718, 0.0,
+        0.70710678118654757, 0.70710678118654746, 0.0,
+        0.63746284198411718, 0.77675072038897786, 0.0,
+        0.55557023301960229, 0.83146961230254524, 0.0,
+        0.4736776240550874, 0.8861885042161125, 0.0,
+        0.38268343236508984, 0.92387953251128674, 0.0,
+        0.29168924067509222, 0.96157056080646097, 0.0,
+        0.19509032201612833, 0.98078528040323043, 0.0,
+        0.098491403357164414, 0.99999999999999989, 0.0,
+        6.123233995736766e-17, 1.0, 0.0,
+    ]))
+    let negative = quadratic_bezier_points_for_arc(-std.f64.PI, 3)?
+    assert_pts(negative, xyz([
+        1.0, 0.0, 0.0,
+        1.0, -0.57735026918962562, 0.0,
+        0.50000000000000011, -0.8660254037844386, 0.0,
+        7.070501591499379e-17, -1.1547005383792515, 0.0,
+        -0.49999999999999978, -0.86602540378443871, 0.0,
+        -0.99999999999999978, -0.57735026918962606, 0.0,
+        -1.0, -1.2246467991473532e-16, 0.0,
+    ]))
+    let flat = quadratic_bezier_points_for_arc(0.0, 4)?
+    assert flat.len() == 9
+    for point in flat {
+        assert_pts([point], [p(1.0, 0.0, 0.0)])
+    }
+}
+
+test "closed detection uses allclose, not CLOSED_THRESHOLD" {
+    assert CLOSED_THRESHOLD == 0.001
+    assert !is_closed([p(0.0, 0.0, 0.0), p(1.0, 1.0, 0.0), p(0.0, 0.0, 1.1e-5)])
+    assert is_closed([p(0.0, 0.0, 0.0), p(1.0, 1.0, 0.0), p(0.0, 0.0, 1e-8)])
+    assert is_closed([p(1.0, 0.0, 0.0), p(0.0, 1.0, 0.0), p(1.0 + 1e-5, 0.0, 0.0)])
+}
+
+test "dense solver pivots and reports a zero pivot" {
+    let swapped = solve_dense([0.0, 1.0, 1.0, 0.0], 2, [2.0, 3.0])
+    assert swapped is .Some(x) && near(x[0], 3.0) && near(x[1], 2.0)
+    let singular = solve_dense([1.0, 1.0, 2.0, 2.0], 2, [1.0, 2.0])
+    assert singular is .None
+    let bands: Vec<f64> = [0.0, -1.0, 2.0, 2.0, -1.0, 0.0, 0.0, 0.0]
+    let matrix = diag_to_matrix(2, 1, bands)?
+    assert matrix.len() == 4
+    assert matrix[0] == 2.0 && matrix[1] == -1.0
+    assert matrix[2] == -1.0 && matrix[3] == 2.0
+    let solved = solve_banded(2, 1, bands, [0.0, 3.0])
+    assert solved is .Some(x) && near(x[0], 1.0) && near(x[1], 2.0)
+    assert solve_banded(2, 1, bands, [0.0]) is .None
+}
+
+test "open and closed handle solves match scipy" {
+    let open3 = [p(0.0, 0.0, 0.0), p(1.0, 1.0, 0.0), p(2.0, 0.0, 0.0)]
+    let (h1, h2) = get_smooth_cubic_bezier_handle_points(open3)?
+    assert_pts(h1, xyz([
+        0.33333333333333331, 0.50000000000000011, 0.0,
+        1.3333333333333333, 1.0000000000000002, 0.0,
+    ]))
+    assert_pts(h2, xyz([
+        0.66666666666666663, 1.0000000000000002, 0.0,
+        1.6666666666666665, 0.5, 0.0,
+    ]))
+    let two = [p(0.0, 1.0, 2.0), p(3.0, 4.0, 5.0)]
+    let (h1, h2) = get_smooth_cubic_bezier_handle_points(two)?
+    assert_pts(h1, [p(1.0, 2.0, 3.0)])
+    assert_pts(h2, [p(2.0, 3.0, 4.0)])
+    let same = [p(1.0, 2.0, 3.0), p(1.0, 2.0, 3.0)]
+    let (h1, h2) = get_smooth_cubic_bezier_handle_points(same)?
+    assert_pts(h1, [p(1.3333333333333333, 2.6666666666666665, 4.0)])
+    assert_pts(h2, [p(0.66666666666666663, 1.3333333333333333, 2.0)])
+    let square = [
+        p(0.0, 0.0, 0.0),
+        p(1.0, 0.0, 0.0),
+        p(1.0, 1.0, 0.0),
+        p(0.0, 1.0, 0.0),
+        p(0.0, 0.0, 0.0),
+    ]
+    let (h1, h2) = get_smooth_cubic_bezier_handle_points(square)?
+    assert_pts(h1, xyz([
+        0.25000000000000011, -0.25000000000000011, 0.0,
+        1.25, 0.25, 0.0,
+        0.75, 1.25, 0.0,
+        -0.25000000000000006, 0.75000000000000022, 0.0,
+    ]))
+    assert_pts(h2, xyz([
+        0.75000000000000011, -0.25, 0.0,
+        1.2499999999999998, 0.74999999999999989, 0.0,
+        0.24999999999999997, 1.2500000000000002, 0.0,
+        -0.25, 0.25, 0.0,
+    ]))
+}
+
+test "closed nine-point solve matches scipy on the worst grid case" {
+    let pts = xyz([
+        -1.284916570539673, -0.48617566714143334, 1.2064496713466424,
+        -0.19055825686602823, -1.4396973168381253, 1.3344428069513163,
+        0.53026540848292025, 2.1080870286253033, 0.062512169391719968,
+        -0.46138457905169217, -1.4476446987755465, 1.3238383700638794,
+        2.5695115129905117, -0.82093493722387501, -0.6470876402241984,
+        0.59618879867234165, -0.83034543541338668, -0.27055836699218927,
+        -0.34983769944206944, 0.19195888729205715, 1.09481844340068,
+        0.022067589713919693, 0.91891009578013882, -0.41988889600049356,
+        -1.284916570539673, -0.48617566714143334, 1.2064496713466424,
+    ])
+    let (h1, h2) = get_smooth_cubic_bezier_handle_points(pts)?
+    assert_pts(h1, xyz([
+        -1.4236196688990164, -1.2658350067480244, 1.7785674816568044,
+        0.3823147355060062, -0.59385328487012778, 0.87237356271549138,
+        0.19265851637671894, 2.0986329361266409, 0.19473383406993625,
+        0.045343674815414951, -2.2636197426863172, 1.2464165186994025,
+        2.9194514941358762, -0.47660263493130989, -1.1792217090604247,
+        -0.2527260020521897, -0.77440033731071689, 0.3410030226611247,
+        -0.22346769012188952, 0.63674001710474515, 0.92261303724852795,
+        -0.20861885580069048, 0.83309600962024188, -0.4919591900535053,
+    ]))
+    assert_pts(h2, xyz([
+        -0.76343124923806283, -2.2855413488061225, 1.7965120511871417,
+        0.86787230058912157, 2.1175411211239652, -0.069709495286496434,
+        -0.96811283291879924, -0.63166965486477622, 1.4012602214283567,
+        2.2195715318451472, -1.1652672395164403, -0.11495357138797209,
+        1.4451035993968731, -0.88629053351605613, -0.88211975664550313,
+        -0.47620770876224933, -0.25282224252063124, 1.2670238495528312,
+        0.25275403522852985, 1.0047241819400357, -0.34781860194748165,
+        -1.1462134721803301, 0.29348367246515772, 0.63433186103648087,
+    ]))
+}
+
+test "approx handles for open and closed polylines" {
+    let open = [
+        p(0.0, 0.0, 0.0),
+        p(1.0, 2.0, 0.0),
+        p(3.0, 2.5, 0.0),
+        p(4.0, 0.0, 0.0),
+        p(5.0, 1.0, 0.0),
+    ]
+    assert_pts(approx_smooth_quadratic_bezier_handles(open)?, xyz([
+        0.25, 1.375, 0.0,
+        2.0, 2.8125, 0.0,
+        3.625, 1.1875, 0.0,
+        4.5, -0.375, 0.0,
+    ]))
+    assert_pts(approx_smooth_quadratic_bezier_handles([p(0.0, 0.0, 0.0), p(0.0, 0.0, 0.0)])?, [p(0.0, 0.0, 0.0)])
+    let closed = [
+        p(0.0, 0.0, 0.0),
+        p(1.0, 0.2, 0.0),
+        p(1.2, 1.4, 0.0),
+        p(0.1, 1.1, 0.0),
+        p(0.0, 0.0, 0.0),
+    ]
+    assert_pts(approx_smooth_quadratic_bezier_handles(closed)?, xyz([
+        0.46249999999999997, -0.1875, 0.0,
+        1.3625, 0.86249999999999993, 0.0,
+        0.6875, 1.5375000000000001, 0.0,
+        -0.21249999999999999, 0.48750000000000004, 0.0,
+    ]))
+}
+
+test "cubic to quadratic covers zero, line, inflection, and 3d" {
+    let zero = get_quadratic_approximation_of_cubic(
+        [p(0.0, 0.0, 0.0)],
+        [p(0.0, 0.0, 0.0)],
+        [p(0.0, 0.0, 0.0)],
+        [p(0.0, 0.0, 0.0)],
+    )?
+    assert zero.len() == 5
+    for point in zero {
+        assert_pts([point], [p(0.0, 0.0, 0.0)])
+    }
+    assert_pts(get_quadratic_approximation_of_cubic(
+        [p(0.0, 0.0, 0.0)],
+        [p(1.0, 0.0, 0.0)],
+        [p(2.0, 0.0, 0.0)],
+        [p(3.0, 0.0, 0.0)],
+    )?, xyz([
+        0.0, 0.0, 0.0,
+        0.0, 0.0, 0.0,
+        1.5, 0.0, 0.0,
+        3.0, 0.0, 0.0,
+        3.0, 0.0, 0.0,
+    ]))
+    assert_pts(get_quadratic_approximation_of_cubic(
+        [p(0.0, 0.0, 0.0)],
+        [p(0.0, 2.0, 0.0)],
+        [p(2.0, -1.0, 0.0)],
+        [p(3.0, 1.0, 0.0)],
+    )?, xyz([
+        0.0, 0.0, 0.0,
+        0.0, 0.95406592285380165, 0.0,
+        1.0397011769375406, 0.53432941020819746, 0.0,
+        2.4770329614269007, -0.045934077146198682, 0.0,
+        3.0, 1.0, 0.0,
+    ]))
+    assert_pts(get_quadratic_approximation_of_cubic(
+        [p(0.0, 0.0, 0.0)],
+        [p(0.0, 5.0, 0.0)],
+        [p(1.0, 5.0, 0.0)],
+        [p(1.0, 0.0, 0.0)],
+    )?, xyz([
+        0.0, 0.0, 0.0,
+        0.0, 3.75, 0.0,
+        0.5, 3.75, 0.0,
+        1.0, 3.75, 0.0,
+        1.0, 0.0, 0.0,
+    ]))
+    assert_pts(get_quadratic_approximation_of_cubic(
+        [p(0.0, 0.0, 1.0)],
+        [p(1.0, 2.0, 3.0)],
+        [p(2.0, -1.0, 0.5)],
+        [p(3.0, 0.0, 2.0)],
+    )?, xyz([
+        0.0, 0.0, 1.0,
+        0.54146071770607707, 1.0829214354121541, 2.0829214354121541,
+        1.666666666666667, 0.24691358024691357, 1.6241426611796981,
+        2.5401553486130601, -0.45984465138693981, 1.3102330229195904,
+        3.0, 0.0, 2.0,
+    ]))
+    let batch = get_quadratic_approximation_of_cubic(
+        [p(0.0, 0.0, 0.0), p(0.0, 0.0, 1.0)],
+        [p(1.0, 1.0, 0.0), p(1.0, 2.0, 3.0)],
+        [p(2.0, 1.0, 0.0), p(2.0, -1.0, 0.5)],
+        [p(3.0, 0.0, 0.0), p(3.0, 0.0, 2.0)],
+    )?
+    assert_pts(batch, xyz([
+        0.0, 0.0, 0.0,
+        0.75, 0.75, 0.0,
+        1.5, 0.75, 0.0,
+        2.25, 0.75, 0.0,
+        3.0, 0.0, 0.0,
+        0.0, 0.0, 1.0,
+        0.54146071770607707, 1.0829214354121541, 2.0829214354121541,
+        1.666666666666667, 0.24691358024691357, 1.6241426611796981,
+        2.5401553486130601, -0.45984465138693981, 1.3102330229195904,
+        3.0, 0.0, 2.0,
+    ]))
+    let bad = try get_quadratic_approximation_of_cubic([p(0.0, 0.0, 0.0)], [], [], [])
+    assert bad is .Err(.OutOfRange)
+}
+
+test "smooth path uses the fallback, including a non-flat polyline" {
+    let flat = [
+        p(0.0, 0.0, 0.0),
+        p(1.0, 2.0, 0.0),
+        p(3.0, 2.5, 0.0),
+        p(4.0, 0.0, 0.0),
+        p(5.0, 1.0, 0.0),
+    ]
+    assert_pts(smooth_quadratic_path(flat)?, xyz([
+        0.0, 0.0, 0.0,
+        0.22023809523809548, 0.70833333333333348, 0.0,
+        0.37276785714285743, 1.0468750000000002, 0.0,
+        0.62698412698412742, 1.6111111111111114, 0.0,
+        1.0, 2.0, 0.0,
+        1.4762441703485518, 2.4965098797250862, 0.0,
+        2.0066964285714284, 2.671875, 0.0,
+        2.6240354938271602, 2.8759645061728394, 0.0,
+        3.0, 2.5, 0.0,
+        3.3313581965493322, 2.1686418034506678, 0.0,
+        3.6953202011656785, 0.86972415754863119, 0.0,
+        3.8936902238967317, 0.16177574624410382, 0.0,
+        4.0, 0.0, 0.0,
+        4.1825396825396819, -0.27777777777777751, 0.0,
+        4.4665178571428568, 0.078124999999999986, 0.0,
+        4.6369047619047628, 0.29166666666666774, 0.0,
+        5.0, 1.0, 0.0,
+    ]))
+    let two = [p(0.0, 1.0, 2.0), p(3.0, 4.0, 5.0)]
+    assert_pts(smooth_quadratic_path(two)?, xyz([
+        0.0, 1.0, 2.0,
+        1.5, 2.5, 3.5,
+        3.0, 4.0, 5.0,
+    ]))
+    let zeros = [p(0.0, 0.0, 0.0), p(0.0, 0.0, 0.0), p(0.0, 0.0, 0.0)]
+    let smoothed = smooth_quadratic_path(zeros)?
+    assert smoothed.len() == 9
+    for point in smoothed {
+        assert_pts([point], [p(0.0, 0.0, 0.0)])
+    }
+    let tilted = [
+        p(0.0, 0.0, 0.0),
+        p(1.0, 0.2, 0.5),
+        p(1.5, 1.4, 1.2),
+        p(0.4, 1.8, 0.3),
+    ]
+    assert_pts(smooth_quadratic_path(tilted)?, xyz([
+        0.0, 0.0, 0.0,
+        0.33804295028357567, -0.044088418200849598, 0.12332724449096587,
+        0.50529831906902256, -0.024599470475955804, 0.20124315005233653,
+        0.7840572670447673, 0.0078821090655337711, 0.33110299265462095,
+        0.99999999999999933, 0.19999999999999993, 0.49999999999999956,
+        1.2588654591619224, 0.43030497655265415, 0.70246850060288946,
+        1.4216050427929308, 0.79879841142786723, 0.92127054984298917,
+        1.5949550670633388, 1.1930572609369918, 1.1550500893370743,
+        1.4999999999999996, 1.399999999999999, 1.1999999999999991,
+        1.4108671013233538, 1.5942540483960339, 1.2421938076245069,
+        1.0222731051043654, 1.6314084723847044, 1.0948904008373861,
+        0.78911670737297235, 1.6537011267779069, 1.0065083567651136,
+        0.21193276276091377, 1.6160211809617626, 0.74972600209346663,
+    ]))
+}
+
+test "smooth through keeps the shared anchors between pieces" {
+    let anchors = [
+        p(0.0, 0.0, 0.0),
+        p(1.0, 2.0, 0.0),
+        p(3.0, 2.5, 0.0),
+        p(4.0, 0.0, 0.0),
+        p(5.0, 1.0, 0.0),
+    ]
+    assert_pts(get_smooth_quadratic_bezier_path_through(anchors)?, xyz([
+        0.0, 0.0, 0.0,
+        0.22023809523809548, 0.70833333333333348, 0.0,
+        0.37276785714285743, 1.0468750000000002, 0.0,
+        0.62698412698412742, 1.6111111111111114, 0.0,
+        1.0, 2.0, 0.0,
+        1.0, 2.0, 0.0,
+        1.4762441703485518, 2.4965098797250862, 0.0,
+        2.0066964285714284, 2.671875, 0.0,
+        2.6240354938271602, 2.8759645061728394, 0.0,
+        3.0, 2.5, 0.0,
+        3.0, 2.5, 0.0,
+        3.3313581965493322, 2.1686418034506678, 0.0,
+        3.6953202011656785, 0.86972415754863119, 0.0,
+        3.8936902238967317, 0.16177574624410382, 0.0,
+        4.0, 0.0, 0.0,
+        4.0, 0.0, 0.0,
+        4.1825396825396819, -0.27777777777777751, 0.0,
+        4.4665178571428568, 0.078124999999999986, 0.0,
+        4.6369047619047628, 0.29166666666666774, 0.0,
+        5.0, 1.0, 0.0,
+    ]))
+    let two = [p(0.0, 1.0, 2.0), p(3.0, 4.0, 5.0)]
+    assert_pts(get_smooth_quadratic_bezier_path_through(two)?, xyz([
+        0.0, 1.0, 2.0,
+        0.0, 1.0, 2.0,
+        1.5, 2.5, 3.5,
+        3.0, 4.0, 5.0,
+        3.0, 4.0, 5.0,
+    ]))
+}

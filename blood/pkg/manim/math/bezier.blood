@@ -1,0 +1,728 @@
+namespace manim.math
+
+/// Python defines this and never reads it. `is_closed` uses allclose
+/// (`rtol` 1e-5, `atol` 1e-8), not this value.
+pub const CLOSED_THRESHOLD: f64 = 0.001
+
+/// Absolute floor and relative factor of `numpy.allclose` / `numpy.isclose`.
+priv const ALLCLOSE_ATOL: f64 = 1e-8
+priv const ALLCLOSE_RTOL: f64 = 1e-5
+
+/// `find_intersection` treats a smaller denominator as parallel.
+priv const INTERSECT_THRESHOLD: f64 = 1e-5
+
+/// Parallel-vector cutoff in `rotation_between_vectors`.
+priv const ROTATION_ATOL: f64 = 1e-8
+
+/// Binomial coefficient as an f64. Exact for the degrees a curve uses.
+priv fn choose(n: u64, k: u64) -> f64 {
+    if k > n { return 0.0 }
+    let kk = if k > n - k { n - k } else { k }
+    let c = 1.0
+    for i in 0..kk {
+        c *= (n - i).to_f64()
+        c /= (i + 1).to_f64()
+    }
+    c
+}
+
+/// Integer power. Exponent 0 is 1, including `0 ** 0`, matching Python.
+priv fn pow_i(base: f64, exp: u64) -> f64 {
+    let acc = 1.0
+    for _ in 0..exp {
+        acc *= base
+    }
+    acc
+}
+
+/// `sqrt(x^2 + y^2 + z^2)`, the same sum of squares as `get_norm`.
+priv fn norm(v: math.DVec3) -> f64 {
+    std.f64.sqrt(v.x * v.x + v.y * v.y + v.z * v.z)
+}
+
+priv fn isclose(a: f64, b: f64) -> bool {
+    (a - b).abs() <= ALLCLOSE_ATOL + ALLCLOSE_RTOL * b.abs()
+}
+
+priv fn allclose(a: math.DVec3, b: math.DVec3) -> bool {
+    isclose(a.x, b.x) && isclose(a.y, b.y) && isclose(a.z, b.z)
+}
+
+priv fn cross2d(a: math.DVec3, b: math.DVec3) -> f64 {
+    a.x * b.y - a.y * b.x
+}
+
+priv fn coord(p: math.DVec3, dim: u64) -> f64 {
+    if dim == 0 { p.x } else if dim == 1 { p.y } else { p.z }
+}
+
+priv fn with_coord(p: math.DVec3, dim: u64, value: f64) -> math.DVec3 {
+    if dim == 0 {
+        math.DVec3.new(value, p.y, p.z)
+    } else if dim == 1 {
+        math.DVec3.new(p.x, value, p.z)
+    } else {
+        math.DVec3.new(p.x, p.y, value)
+    }
+}
+
+priv fn any_z(points: [math.DVec3]) -> bool {
+    for p in points {
+        if p.z != 0.0 { return true }
+    }
+    false
+}
+
+/// Point on a quadratic at `t`. `p0 * (1-t)^2 + 2 p1 t (1-t) + p2 t^2`.
+priv fn quadratic_at(p0: math.DVec3, p1: math.DVec3, p2: math.DVec3, t: f64) -> math.DVec3 {
+    let s = 1.0 - t
+    p0.scale(s * s).add(p1.scale(2.0 * t * s)).add(p2.scale(t * t))
+}
+
+/// `0.25 p0 + p1 - 0.25 p2`, the handle that sends a quadratic through `p2`.
+priv fn smooth_handle(p0: math.DVec3, p1: math.DVec3, p2: math.DVec3) -> math.DVec3 {
+    p0.scale(0.25).add(p1).sub(p2.scale(0.25))
+}
+
+/// Evaluate a Bezier of `points` at `t`.
+///
+/// An empty list fails `OutOfRange`. One point returns that point for every
+/// `t`, including 0 and 1. Degree is `len - 1`. Weights are the Bernstein
+/// basis, with `0 ** 0 == 1`.
+pub fn bezier(points: [math.DVec3], t: f64) -> math.DVec3 fails { manim.Error } {
+    if points.len() == 0 { fail .OutOfRange }
+    let degree = points.len() - 1
+    let acc = math.DVec3.ZERO
+    for k in 0..points.len() {
+        let weight = pow_i(1.0 - t, degree - k) * pow_i(t, k) * choose(degree, k)
+        acc = acc.add(points[k].scale(weight))
+    }
+    acc
+}
+
+/// Scalar Bezier. Same basis as `bezier`. Rate functions call this form.
+///
+/// An empty list fails `OutOfRange`.
+pub fn bezier_f64(points: [f64], t: f64) -> f64 fails { manim.Error } {
+    if points.len() == 0 { fail .OutOfRange }
+    let degree = points.len() - 1
+    let acc = 0.0
+    for k in 0..points.len() {
+        let weight = pow_i(1.0 - t, degree - k) * pow_i(t, k) * choose(degree, k)
+        acc += weight * points[k]
+    }
+    acc
+}
+
+/// Control points of the same curve restricted to `[a, b]`.
+///
+/// `a == 1` returns every slot equal to the last point, before any division.
+/// An empty list fails `OutOfRange`. Extra points are not dropped: the result
+/// has the same length as `points`.
+pub fn partial_bezier_points(points: [math.DVec3], a: f64, b: f64) -> Vec<math.DVec3> fails { manim.Error } {
+    if points.len() == 0 { fail .OutOfRange }
+    if a == 1.0 {
+        return Vec.filled(points.len(), points[points.len() - 1])
+    }
+    let a_to_1: Vec<math.DVec3> = []
+    for i in 0..points.len() {
+        a_to_1.push(bezier(points[i..], a)?)
+    }
+    let end_prop = (b - a) / (1.0 - a)
+    let out: Vec<math.DVec3> = []
+    for i in 0..points.len() {
+        out.push(bezier(a_to_1[0..(i + 1)], end_prop)?)
+    }
+    out
+}
+
+/// Quadratic partial curve. Same result as `partial_bezier_points` on three
+/// points, with the shortened evaluation Python uses.
+///
+/// `a == 1` returns three copies of the last point. Fewer than three points
+/// fails `OutOfRange` unless `a == 1` and the list is not empty. Points past
+/// the third are ignored.
+pub fn partial_quadratic_bezier_points(points: [math.DVec3], a: f64, b: f64) -> Vec<math.DVec3> fails { manim.Error } {
+    if points.len() == 0 { fail .OutOfRange }
+    if a == 1.0 {
+        return Vec.filled(3, points[points.len() - 1])
+    }
+    if points.len() < 3 { fail .OutOfRange }
+    let p0 = points[0]
+    let p1 = points[1]
+    let p2 = points[2]
+    let h0 = if a > 0.0 { quadratic_at(p0, p1, p2, a) } else { p0 }
+    let h2 = if b < 1.0 { quadratic_at(p0, p1, p2, b) } else { p2 }
+    let h1_prime = p1.scale(1.0 - a).add(p2.scale(a))
+    let end_prop = (b - a) / (1.0 - a)
+    let h1 = h0.scale(1.0 - end_prop).add(h1_prime.scale(end_prop))
+    [h0, h1, h2]
+}
+
+/// `(1 - alpha) * start + alpha * end`.
+pub fn interpolate(start: f64, end: f64, alpha: f64) -> f64 {
+    (1.0 - alpha) * start + alpha * end
+}
+
+/// Point form of `interpolate`. One alpha for the whole point.
+pub fn interpolate_point(start: math.DVec3, end: math.DVec3, alpha: f64) -> math.DVec3 {
+    start.scale(1.0 - alpha).add(end.scale(alpha))
+}
+
+/// `outer_interpolate` for one start point, one end point, and a list of alphas.
+///
+/// Python also accepts a scalar alpha and a higher-rank alpha. A scalar is
+/// `interpolate_point`. Each alpha here produces one point, in order.
+pub fn outer_interpolate(start: math.DVec3, end: math.DVec3, alpha: [f64]) -> Vec<math.DVec3> {
+    let out: Vec<math.DVec3> = []
+    for a in alpha {
+        out.push(interpolate_point(start, end, a))
+    }
+    out
+}
+
+/// Write `interpolate_point(arr1[i], arr2[i], alpha)` into `arr`.
+///
+/// Lengths must match, or this fails `OutOfRange`. Python's optional
+/// `interp_func` is not ported: nothing calls it, and a stored function
+/// cannot capture.
+pub fn set_array_by_interpolation(mut arr: [math.DVec3], arr1: [math.DVec3], arr2: [math.DVec3], alpha: f64) fails { manim.Error } {
+    if arr.len() != arr1.len() || arr.len() != arr2.len() { fail .OutOfRange }
+    for i in 0..arr.len() {
+        arr[i] = interpolate_point(arr1[i], arr2[i], alpha)
+    }
+}
+
+/// Index and residue of `alpha` along the integers from `start` to `end`.
+///
+/// `alpha >= 1` returns `(end - 1, 1)`. `alpha <= 0` returns `(start, 0)`.
+/// Otherwise the index is `int((1 - alpha) * start + alpha * end)`, truncating
+/// toward zero, and the residue is `((end - start) * alpha) % 1` with the
+/// positive remainder.
+pub fn integer_interpolate(start: i64, end: i64, alpha: f64) -> (i64, f64) {
+    if alpha >= 1.0 {
+        return (end - 1, 1.0)
+    }
+    if alpha <= 0.0 {
+        return (start, 0.0)
+    }
+    let value = interpolate(start.to_f64(), end.to_f64(), alpha).trunc().to_i64()
+    let residue = std.f64.rem_euclid((end - start).to_f64() * alpha, 1.0)
+    (value, residue)
+}
+
+/// `(start + end) / 2`.
+pub fn mid(start: f64, end: f64) -> f64 {
+    (start + end) / 2.0
+}
+
+/// Point form of `mid`.
+pub fn mid_point(start: math.DVec3, end: math.DVec3) -> math.DVec3 {
+    start.add(end).scale(0.5)
+}
+
+/// `(value - start) / (end - start)`. `0 / 0` is NaN, matching `true_divide`.
+pub fn inverse_interpolate(start: f64, end: f64, value: f64) -> f64 {
+    (value - start) / (end - start)
+}
+
+/// Component-wise `inverse_interpolate`.
+pub fn inverse_interpolate_point(start: math.DVec3, end: math.DVec3, value: math.DVec3) -> math.DVec3 {
+    math.DVec3.new(
+        inverse_interpolate(start.x, end.x, value.x),
+        inverse_interpolate(start.y, end.y, value.y),
+        inverse_interpolate(start.z, end.z, value.z),
+    )
+}
+
+/// Map `old_value` from `[old_start, old_end]` onto `[new_start, new_end]`.
+pub fn match_interpolate(new_start: f64, new_end: f64, old_start: f64, old_end: f64, old_value: f64) -> f64 {
+    interpolate(new_start, new_end, inverse_interpolate(old_start, old_end, old_value))
+}
+
+/// Point form of `match_interpolate`, component-wise.
+pub fn match_interpolate_point(new_start: math.DVec3, new_end: math.DVec3, old_start: math.DVec3, old_end: math.DVec3, old_value: math.DVec3) -> math.DVec3 {
+    let alpha = inverse_interpolate_point(old_start, old_end, old_value)
+    math.DVec3.new(
+        interpolate(new_start.x, new_end.x, alpha.x),
+        interpolate(new_start.y, new_end.y, alpha.y),
+        interpolate(new_start.z, new_end.z, alpha.z),
+    )
+}
+
+/// Quadratic points of a unit-circle arc of `angle` radians.
+///
+/// `n_components` is the number of quadratic pieces. Python's default is 8;
+/// Blood has no parameter default, so the caller passes it. Zero fails
+/// `OutOfRange` (Python raises `ZeroDivisionError`). Odd indices are handles,
+/// divided by `cos(angle / (2 * n_components))`.
+pub fn quadratic_bezier_points_for_arc(angle: f64, n_components: u64) -> Vec<math.DVec3> fails { manim.Error } {
+    if n_components == 0 { fail .OutOfRange }
+    let n_points = 2 * n_components + 1
+    let theta = angle / n_components.to_f64()
+    let handle_scale = 1.0 / std.f64.cos(theta / 2.0)
+    let step = if n_points == 1 { 0.0 } else { angle / (n_points - 1).to_f64() }
+    let points: Vec<math.DVec3> = []
+    for i in 0..n_points {
+        let ang = if i == n_points - 1 { angle } else { step * i.to_f64() }
+        let p = math.DVec3.new(std.f64.cos(ang), std.f64.sin(ang), 0.0)
+        if i % 2 == 1 {
+            points.push(p.scale(handle_scale))
+        } else {
+            points.push(p)
+        }
+    }
+    points
+}
+
+/// Whether the first and last points match under `numpy.allclose`.
+///
+/// Empty is false. Python raises on an empty list; a predicate that fails
+/// would force every caller to handle a case the smoother already rejects.
+/// A single point is closed. `CLOSED_THRESHOLD` is not consulted.
+pub fn is_closed(points: [math.DVec3]) -> bool {
+    if points.len() == 0 { return false }
+    allclose(points[0], points[points.len() - 1])
+}
+
+/// Handles that make a quadratic spline approximately smooth through `points`.
+///
+/// One point returns that point. Two points return their midpoint. More points
+/// return `len - 1` handles. An empty list fails `OutOfRange`. A closed
+/// polyline (first and last within allclose) uses the wraparound handles.
+pub fn approx_smooth_quadratic_bezier_handles(points: [math.DVec3]) -> Vec<math.DVec3> fails { manim.Error } {
+    let n = points.len()
+    if n == 0 { fail .OutOfRange }
+    if n == 1 { return [points[0]] }
+    if n == 2 { return [mid_point(points[0], points[1])] }
+    let span = n - 2
+    let smooth_right = Vec.filled(span, math.DVec3.ZERO)
+    let smooth_left = Vec.filled(span, math.DVec3.ZERO)
+    for i in 0..span {
+        smooth_right[i] = smooth_handle(points[i], points[i + 1], points[i + 2])
+        let rev = n - 1 - i
+        smooth_left[i] = smooth_handle(points[rev], points[rev - 1], points[rev - 2])
+    }
+    let closed = allclose(points[0], points[n - 1])
+    let last_str = if closed {
+        smooth_handle(points[n - 2], points[n - 1], points[1])
+    } else {
+        smooth_left[0]
+    }
+    let last_stl = if closed {
+        smooth_handle(points[1], points[0], points[n - 2])
+    } else {
+        smooth_right[0]
+    }
+    let handles = Vec.filled(n - 1, math.DVec3.ZERO)
+    for i in 0..span {
+        handles[i] = smooth_right[i]
+    }
+    handles[n - 2] = last_str
+    handles[0] = handles[0].add(last_stl).scale(0.5)
+    for i in 1..(n - 1) {
+        let left = smooth_left[(n - 2) - i]
+        handles[i] = handles[i].add(left).scale(0.5)
+    }
+    handles
+}
+
+/// Partial-pivoting solve of `a x = b`. `a` is row-major `n * n`.
+///
+/// `None` if a selected pivot is 0, or if the lengths do not match `n`.
+/// The first maximum absolute pivot wins, matching `idamax` / `argmax`.
+/// This is the small dense solver that replaces `scipy.linalg.solve`.
+pub fn solve_dense(a: [f64], n: u64, b: [f64]) -> Option<Vec<f64>> {
+    if n == 0 { return .Some([]) }
+    if a.len() != n * n || b.len() != n { return .None }
+    let m = a.to_vec()
+    let x = b.to_vec()
+    for k in 0..n {
+        let piv = k
+        let best = m[k * n + k].abs()
+        let next = k + 1
+        for i in next..n {
+            let v = m[i * n + k].abs()
+            if v > best {
+                best = v
+                piv = i
+            }
+        }
+        if m[piv * n + k] == 0.0 { return .None }
+        if piv != k {
+            for j in 0..n {
+                let tmp = m[k * n + j]
+                m[k * n + j] = m[piv * n + j]
+                m[piv * n + j] = tmp
+            }
+            let tmp = x[k]
+            x[k] = x[piv]
+            x[piv] = tmp
+        }
+        for i in next..n {
+            let factor = m[i * n + k] / m[k * n + k]
+            let rest = k + 1
+            for j in rest..n {
+                m[i * n + j] = m[i * n + j] - factor * m[k * n + j]
+            }
+            x[i] = x[i] - factor * x[k]
+        }
+    }
+    let i = n
+    while i > 0 {
+        i -= 1
+        let s = x[i]
+        let rest = i + 1
+        for j in rest..n {
+            s -= m[i * n + j] * x[j]
+        }
+        x[i] = s / m[i * n + i]
+    }
+    .Some(x)
+}
+
+/// Expand scipy band storage into a dense row-major matrix.
+///
+/// `bands` has `lower + upper + 1` rows of length `n`, row-major.
+/// Row `upper` is the main diagonal. A length that is not a multiple of the
+/// row count fails `OutOfRange`.
+pub fn diag_to_matrix(lower: u64, upper: u64, bands: [f64]) -> Vec<f64> fails { manim.Error } {
+    let rows = lower + upper + 1
+    if rows == 0 || bands.len() == 0 || bands.len() % rows != 0 { fail .OutOfRange }
+    let dim = bands.len() / rows
+    let matrix = Vec.filled(dim * dim, 0.0)
+    for i in 0..rows {
+        let row_off = if i > upper { i - upper } else { 0 }
+        let col_off = if upper > i { upper - i } else { 0 }
+        let diag_len = dim - if row_off > col_off { row_off } else { col_off }
+        for k in 0..diag_len {
+            let value = bands[i * dim + col_off + k]
+            let r = row_off + k
+            let c = col_off + k
+            matrix[r * dim + c] = value
+        }
+    }
+    matrix
+}
+
+/// Solve a banded system stored the way `scipy.linalg.solve_banded` stores it.
+///
+/// The spline matrix is lower 2, upper 1, which is wider than tridiagonal, so
+/// this expands the band and calls `solve_dense`. On the smoother's systems
+/// that matches `solve_banded` well inside `1e-9`. `None` if the shape is
+/// wrong or a pivot is 0.
+pub fn solve_banded(lower: u64, upper: u64, bands: [f64], b: [f64]) -> Option<Vec<f64>> {
+    let rows = lower + upper + 1
+    if bands.len() == 0 || bands.len() % rows != 0 { return .None }
+    let n = bands.len() / rows
+    if b.len() != n { return .None }
+    let matrix = match try diag_to_matrix(lower, upper, bands) {
+        .Ok(m) => m
+        .Err(_) => return .None
+    }
+    solve_dense(matrix, n, b)
+}
+
+/// Band rows for the open cubic-spline handle system. Shape `(4, 2 * handles)`.
+priv fn spline_bands(num_handles: u64) -> Vec<f64> {
+    let n = 2 * num_handles
+    let bands = Vec.filled(4 * n, 0.0)
+    if n == 0 { return bands }
+    let j = 1
+    while j < n {
+        bands[j] = -1.0
+        j += 2
+    }
+    let j = 2
+    while j < n {
+        bands[j] = 1.0
+        j += 2
+    }
+    let j = 0
+    while j < n {
+        bands[n + j] = 2.0
+        j += 2
+    }
+    let j = 1
+    while j < n {
+        bands[n + j] = 1.0
+        j += 2
+    }
+    let stop2 = n - 2
+    let j = 1
+    while j < stop2 {
+        bands[2 * n + j] = -2.0
+        j += 2
+    }
+    bands[2 * n + (n - 2)] = -1.0
+    if n >= 3 {
+        let stop3 = n - 3
+        let j = 0
+        while j < stop3 {
+            bands[3 * n + j] = 1.0
+            j += 2
+        }
+    }
+    bands[n + (n - 1)] = 2.0
+    bands
+}
+
+priv fn rhs_column(points: [math.DVec3], dim: u64, closed: bool) -> Vec<f64> {
+    let num_handles = points.len() - 1
+    let n = 2 * num_handles
+    let rhs = Vec.filled(n, 0.0)
+    let first = coord(points[0], dim)
+    let last_point = coord(points[points.len() - 1], dim)
+    rhs[0] = if closed { 2.0 * first } else { first }
+    for k in 0..num_handles {
+        rhs[2 * k + 1] = 2.0 * coord(points[k + 1], dim)
+    }
+    rhs[n - 1] = if closed { 0.0 } else { last_point }
+    rhs
+}
+
+/// First and second cubic handles for a smooth spline through `points`.
+///
+/// Fewer than two points returns two empty lists. A closed polyline (allclose
+/// of the endpoints) uses the wrapped derivative rows. A zero pivot fails
+/// `OutOfRange`: a dedicated singular variant would be a supervisor change.
+pub fn get_smooth_cubic_bezier_handle_points(points: [math.DVec3]) -> (Vec<math.DVec3>, Vec<math.DVec3>) fails { manim.Error } {
+    if points.len() < 2 {
+        let h1: Vec<math.DVec3> = []
+        let h2: Vec<math.DVec3> = []
+        return (h1, h2)
+    }
+    let num_handles = points.len() - 1
+    let n = 2 * num_handles
+    let closed = is_closed(points)
+    let matrix = diag_to_matrix(2, 1, spline_bands(num_handles))?
+    if closed {
+        let last = n - 1
+        matrix[last * n + 0] = 2.0
+        matrix[last * n + 1] = -1.0
+        matrix[last * n + (n - 2)] = 1.0
+        matrix[last * n + last] = -2.0
+        for j in 0..n {
+            matrix[j] = 0.0
+        }
+        matrix[0] = 1.0
+        matrix[last] = 1.0
+    }
+    let h1 = Vec.filled(num_handles, math.DVec3.ZERO)
+    let h2 = Vec.filled(num_handles, math.DVec3.ZERO)
+    for dim in 0..3 {
+        let rhs = rhs_column(points, dim, closed)
+        let sol = match solve_dense(matrix, n, rhs) {
+            .Some(x) => x
+            .None => fail .OutOfRange
+        }
+        for i in 0..num_handles {
+            h1[i] = with_coord(h1[i], dim, sol[2 * i])
+            h2[i] = with_coord(h2[i], dim, sol[2 * i + 1])
+        }
+    }
+    (h1, h2)
+}
+
+/// Intersection of the line through `p0` along `v0` with the line through `p1`
+/// along `v1`. A denominator below `1e-5` becomes infinity, so the ratio is 0
+/// and the result is `p0`. The 3D branch is the least-squares parameter.
+priv fn find_intersection(p0: math.DVec3, v0: math.DVec3, p1: math.DVec3, v1: math.DVec3, is_3d: bool) -> math.DVec3 {
+    let numer = 0.0
+    let denom = 0.0
+    if !is_3d {
+        let delta = p1.sub(p0)
+        numer = cross2d(v1, delta)
+        denom = cross2d(v1, v0)
+    } else {
+        let cp1 = v1.cross(p1.sub(p0))
+        let cp2 = v1.cross(v0)
+        numer = cp1.dot(cp1)
+        denom = cp1.dot(cp2)
+    }
+    let denom_used = if denom.abs() < INTERSECT_THRESHOLD { std.f64.INFINITY } else { denom }
+    let ratio = numer / denom_used
+    p0.add(v0.scale(ratio))
+}
+
+/// Root `(-b + signed_sqrt) / (2a)`, with the `a == 0` overwrites Python applies.
+priv fn inflection_root(a: f64, b: f64, c: f64, signed_sqrt: f64) -> f64 {
+    if a == 0.0 && b == 0.0 { return 0.0 }
+    if a == 0.0 { return -c / b }
+    (-b + signed_sqrt) / (2.0 * a)
+}
+
+/// Two quadratics approximating each cubic `(a0, h0, h1, a1)`.
+///
+/// Each input is a list of matching length. One curve is a one-element list.
+/// The result is five points per curve: start, intersection, midpoint,
+/// intersection, end. A zero-length cubic returns five copies of that point.
+/// This is the home-made fallback. It does not refuse a cubic, and it does
+/// not call fontTools. Unequal or empty lists fail `OutOfRange`.
+///
+/// The 2D versus 3D intersection choice is made once per call, across every
+/// curve, matching the vectorized Python.
+pub fn get_quadratic_approximation_of_cubic(a0: [math.DVec3], h0: [math.DVec3], h1: [math.DVec3], a1: [math.DVec3]) -> Vec<math.DVec3> fails { manim.Error } {
+    let m = a0.len()
+    if m == 0 || h0.len() != m || h1.len() != m || a1.len() != m { fail .OutOfRange }
+    let mids = Vec.filled(m, math.DVec3.ZERO)
+    let tangents = Vec.filled(m, math.DVec3.ZERO)
+    let t0s = Vec.filled(m, math.DVec3.ZERO)
+    let t1s = Vec.filled(m, math.DVec3.ZERO)
+    for i in 0..m {
+        let anchor0 = a0[i]
+        let handle0 = h0[i]
+        let handle1 = h1[i]
+        let anchor1 = a1[i]
+        let t0 = handle0.sub(anchor0)
+        let t1 = anchor1.sub(handle1)
+        t0s[i] = t0
+        t1s[i] = t1
+        let q_vec = handle1.sub(handle0.scale(2.0)).add(anchor0)
+        let r_vec = anchor1.sub(handle1.scale(3.0)).add(handle0.scale(3.0)).sub(anchor0)
+        let aa = cross2d(q_vec, r_vec)
+        let bb = cross2d(t0, r_vec)
+        let cc = cross2d(t0, q_vec)
+        let disc = bb * bb - 4.0 * aa * cc
+        let root = std.f64.sqrt(disc.abs())
+        let ti_neg = inflection_root(aa, bb, cc, -root)
+        let ti_pos = inflection_root(aa, bb, cc, root)
+        let t_mid = 0.5
+        if disc > 0.0 && ti_neg > 0.0 && ti_neg < 1.0 {
+            t_mid = ti_neg
+        }
+        if disc > 0.0 && ti_pos > 0.0 && ti_pos < 1.0 {
+            t_mid = ti_pos
+        }
+        mids[i] = bezier([anchor0, handle0, handle1, anchor1], t_mid)?
+        let d0 = handle0.sub(anchor0)
+        let d1 = handle1.sub(handle0)
+        let d2 = anchor1.sub(handle1)
+        tangents[i] = bezier([d0, d1, d2], t_mid)?
+    }
+    let i0_3d = any_z(a0) || any_z(t0s) || any_z(mids) || any_z(tangents)
+    let i1_3d = any_z(a1) || any_z(t1s) || any_z(mids) || any_z(tangents)
+    let out: Vec<math.DVec3> = []
+    for i in 0..m {
+        let i0 = find_intersection(a0[i], t0s[i], mids[i], tangents[i], i0_3d)
+        let i1 = find_intersection(a1[i], t1s[i], mids[i], tangents[i], i1_3d)
+        out.push(a0[i])
+        out.push(i0)
+        out.push(mids[i])
+        out.push(i1)
+        out.push(a1[i])
+    }
+    out
+}
+
+/// Angle from `v1` to `v2` in `[0, pi]`. A zero vector gives 0.
+priv fn angle_between(v1: math.DVec3, v2: math.DVec3) -> f64 {
+    let n1 = norm(v1)
+    let n2 = norm(v2)
+    if n1 == 0.0 || n2 == 0.0 { return 0.0 }
+    let cos_angle = v1.dot(v2) / (n1 * n2)
+    let clipped = if cos_angle < -1.0 {
+        -1.0
+    } else if cos_angle > 1.0 {
+        1.0
+    } else {
+        cos_angle
+    }
+    std.f64.acos(clipped)
+}
+
+/// Rotation taking `v1` to `v2`, matching `rotation_between_vectors`.
+priv fn rotation_between(v1: math.DVec3, v2: math.DVec3) -> math.DMat3 {
+    if norm(v1.sub(v2)) < ROTATION_ATOL {
+        return math.DMat3.IDENTITY
+    }
+    let axis = v1.cross(v2)
+    let axis = if norm(axis) < ROTATION_ATOL { v1.cross(math.DVec3.X) } else { axis }
+    let axis = if norm(axis) < ROTATION_ATOL { v1.cross(math.DVec3.Y) } else { axis }
+    math.DMat3.from_axis_angle(axis, angle_between(v1, v2))
+}
+
+/// `point @ rot`. Python multiplies row vectors on the right.
+priv fn mul_row(point: math.DVec3, rot: math.DMat3) -> math.DVec3 {
+    rot.transpose().mul_vec3(point)
+}
+
+priv fn is_flat_z(points: [math.DVec3]) -> bool {
+    for p in points {
+        if p.z != 0.0 { return false }
+    }
+    true
+}
+
+/// Smooth quadratic path through `anchors`.
+///
+/// Fewer than two anchors are returned unchanged. Two anchors return the
+/// anchors with their mean between them. A non-flat polyline is rotated so
+/// its first corner's normal lies on z, shifted onto z = 0, approximated,
+/// and rotated back.
+///
+/// Python tries fontTools `curve_to_quadratic` first and uses
+/// `get_quadratic_approximation_of_cubic` when that returns `None` or an even
+/// number of points. This port does not call fontTools. Every cubic uses the
+/// fallback. A cubic fontTools would refuse still produces that fallback,
+/// instead of raising.
+pub fn smooth_quadratic_path(anchors: [math.DVec3]) -> Vec<math.DVec3> fails { manim.Error } {
+    if anchors.len() < 2 {
+        return anchors.to_vec()
+    }
+    if anchors.len() == 2 {
+        return [anchors[0], mid_point(anchors[0], anchors[1]), anchors[1]]
+    }
+    let flat = is_flat_z(anchors)
+    let worked = anchors.to_vec()
+    let rot = math.DMat3.IDENTITY
+    let shift = 0.0
+    if !flat {
+        let normal = anchors[2].sub(anchors[1]).cross(anchors[1].sub(anchors[0]))
+        rot = rotation_between(math.DVec3.Z, normal)
+        let first = mul_row(anchors[0], rot)
+        shift = first.z
+        for i in 0..worked.len() {
+            let turned = mul_row(worked[i], rot)
+            worked[i] = math.DVec3.new(turned.x, turned.y, turned.z - shift)
+        }
+    }
+    let pair = get_smooth_cubic_bezier_handle_points(worked)?
+    let h1s = pair.0
+    let h2s = pair.1
+    let quads: Vec<math.DVec3> = []
+    quads.push(math.DVec3.new(worked[0].x, worked[0].y, 0.0))
+    for i in 0..h1s.len() {
+        let cub = get_quadratic_approximation_of_cubic(
+            [worked[i]],
+            [h1s[i]],
+            [h2s[i]],
+            [worked[i + 1]],
+        )?
+        for k in 1..cub.len() {
+            quads.push(math.DVec3.new(cub[k].x, cub[k].y, 0.0))
+        }
+    }
+    if !flat {
+        for i in 0..quads.len() {
+            let q = quads[i]
+            let lifted = math.DVec3.new(q.x, q.y, shift)
+            quads[i] = rot.mul_vec3(lifted)
+        }
+    }
+    quads
+}
+
+/// Quadratic pieces of a smooth cubic spline through `points`, without dropping
+/// the shared anchors between pieces.
+///
+/// Fewer than two points fails `OutOfRange`. Python raises `ValueError` on one
+/// point when the approximator broadcasts an empty handle list. This always
+/// uses the home-made cubic approximation, not fontTools.
+pub fn get_smooth_quadratic_bezier_path_through(points: [math.DVec3]) -> Vec<math.DVec3> fails { manim.Error } {
+    if points.len() < 2 { fail .OutOfRange }
+    let pair = get_smooth_cubic_bezier_handle_points(points)?
+    let h0 = pair.0
+    let h1 = pair.1
+    get_quadratic_approximation_of_cubic(points[0..(points.len() - 1)], h0, h1, points[1..])?
+}
