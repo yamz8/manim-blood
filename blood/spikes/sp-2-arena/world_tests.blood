@@ -1,0 +1,180 @@
+namespace sp2
+
+test "stale handle does not read the mob that reused its slot" {
+    let w = World.new()
+    let old = w.point(Vec3 { x: 1.0, y: 2.0, z: 3.0 })
+    w.free(old)?
+    let reused = w.point(Vec3 { x: 9.0, y: 8.0, z: 7.0 })
+    assert old.index == reused.index
+    assert old.generation != reused.generation
+    assert match try w.location(old) {
+        .Ok(_) => false
+        .Err(e) => e is .Stale
+    }
+    assert match try w.shift(old, RIGHT) {
+        .Ok(_) => false
+        .Err(e) => e is .Stale
+    }
+    assert w.location(reused)? == Vec3 { x: 9.0, y: 8.0, z: 7.0 }
+    assert match try w.free(old) {
+        .Ok(_) => false
+        .Err(e) => e is .Stale
+    }
+    assert w.location(reused)? == Vec3 { x: 9.0, y: 8.0, z: 7.0 }
+}
+
+test "one child in two groups, and invalidating it clears both family caches" {
+    let w = World.new()
+    let child = w.point(ORIGIN)
+    let a = w.group([child])?
+    let b = w.group([child])?
+    let fa = w.family(a)?
+    let fb = w.family(b)?
+    assert fa.count { m => m == child } == 1
+    assert fb.count { m => m == child } == 1
+    assert w.parents(child)? == [a, b]
+    let extra = w.point(RIGHT)
+    w.add(child, extra)?
+    let fa2 = w.family(a)?
+    let fb2 = w.family(b)?
+    assert fa2.count { m => m == extra } == 1
+    assert fb2.count { m => m == extra } == 1
+    assert w.parents(child)? == [a, b]
+    assert w.parents(extra)? == [child]
+}
+
+test "copy does not share children, and args that named a child name the copy" {
+    let w = World.new()
+    let src = w.point(Vec3 { x: 5.0, y: 0.0, z: 0.0 })
+    let follower = w.point(Vec3 { x: 0.0, y: 1.0, z: 2.0 })
+    let outside = w.point(Vec3 { x: 40.0, y: 0.0, z: 0.0 })
+    w.add_updater(follower, .Custom {
+        f: copy_x
+        args: Args { mob: src, other: outside }
+    })?
+    let g = w.group([src, follower])?
+    let other_parent = w.group([src])?
+    let g2 = w.duplicate(g)?
+    let src2 = w.child(g2, 0)?
+    let fol2 = w.child(g2, 1)?
+    assert src2 != src
+    assert fol2 != follower
+    assert w.parents(src2)? == [g2]
+    assert w.parents(src)? == [g, other_parent]
+    assert !w.parents(src)?.contains(g2)
+    w.shift(src2, RIGHT)?
+    assert w.location(src)?.x == 5.0
+    assert w.location(src2)?.x == 6.0
+    let remapped = w.updater_args(fol2, 0)?
+    assert remapped.mob == src2
+    assert remapped.other == outside
+    assert w.updater_args(follower, 0)?.mob == src
+    w.shift(src, RIGHT)?
+    w.update(fol2, 0.0)?
+    assert w.location(fol2)?.x == 6.0
+    assert w.location(fol2)?.y == 1.0
+    assert w.location(follower)?.x == 5.0
+}
+
+test "a default args mob id is not remapped onto slot zero" {
+    let w = World.new()
+    let a = w.point(ORIGIN)
+    let g = w.group([a])?
+    w.add_updater(g, .Custom { f: move_by_rate, args: Args { rate: 1.0 } })?
+    let g2 = w.duplicate(g)?
+    assert w.updater_args(g2, 0)?.mob == MobId.none()
+    assert w.updater_args(g2, 0)?.mob != w.child(g2, 0)?
+}
+
+test "become copies records and leaves the destination's parents" {
+    let w = World.new()
+    let p = w.point(Vec3 { x: 1.0, y: 1.0, z: 1.0 })
+    let dest = w.group([p])?
+    let holder = w.group([dest])?
+    let q = w.point(Vec3 { x: 8.0, y: 7.0, z: 6.0 })
+    let src = w.group([q])?
+    w.become(dest, src)?
+    assert w.parents(dest)? == [holder]
+    assert w.child(dest, 0)? == p
+    assert w.location(p)? == Vec3 { x: 8.0, y: 7.0, z: 6.0 }
+    assert w.location(q)? == Vec3 { x: 8.0, y: 7.0, z: 6.0 }
+    let lone = w.point(ORIGIN)
+    assert match try w.become(dest, lone) {
+        .Ok(_) => false
+        .Err(e) => e is .FamilyShape
+    }
+    assert w.location(p)? == Vec3 { x: 8.0, y: 7.0, z: 6.0 }
+    let empty = w.group([])?
+    assert match try w.become(empty, lone) {
+        .Ok(_) => false
+        .Err(e) => e is .FamilyShape
+    }
+}
+
+test "custom updater moves a point by rate times dt and does not capture" {
+    let w = World.new()
+    let p = w.point(ORIGIN)
+    w.add_updater(p, .Custom { f: move_by_rate, args: Args { rate: 4.0 } })?
+    assert w.location(p)? == ORIGIN
+    w.update(p, 0.25)?
+    assert w.location(p)?.x == 1.0
+    assert w.location(p)?.y == 0.0
+    assert w.location(p)?.z == 0.0
+}
+
+test "custom updater args name another mob" {
+    let w = World.new()
+    let src = w.point(Vec3 { x: 3.0, y: 9.0, z: 0.0 })
+    let dst = w.point(Vec3 { x: 0.0, y: 1.0, z: 2.0 })
+    w.add_updater(dst, .Custom { f: copy_x, args: Args { mob: src } })?
+    assert w.location(dst)? == Vec3 { x: 3.0, y: 1.0, z: 2.0 }
+    w.shift(src, RIGHT)?
+    w.update(dst, 0.1)?
+    assert w.location(dst)? == Vec3 { x: 4.0, y: 1.0, z: 2.0 }
+}
+
+test "updaters run children first" {
+    let w = World.new()
+    let child = w.point(ORIGIN)
+    let parent = w.point(ORIGIN)
+    w.add(parent, child)?
+    w.add_updater(child, .Custom { f: move_by_rate, args: Args { rate: 2.0 } })?
+    w.add_updater(parent, .Custom { f: copy_x, args: Args { mob: child } })?
+    w.update(parent, 1.0)?
+    assert w.location(child)?.x == 2.0
+    assert w.location(parent)?.x == 2.0
+}
+
+test "adding a child into its own family fails with Cycle" {
+    let w = World.new()
+    let a = w.point(ORIGIN)
+    assert match try w.add(a, a) {
+        .Ok(_) => false
+        .Err(e) => e is .Cycle
+    }
+    let g = w.group([a])?
+    assert match try w.add(a, g) {
+        .Ok(_) => false
+        .Err(e) => e is .Cycle
+    }
+}
+
+test "scene_like runs the arena the way a scene would" {
+    let w = World.new()
+    let s = scene_like(mut w)?
+    assert w.family(s.g)? == [s.g, s.a, s.b]
+    assert w.family(s.h)?.count { m => m == s.a } == 1
+    assert w.parents(s.a)? == [s.g, s.h]
+    assert w.location(s.a)? == RIGHT
+    assert w.location(s.b)? == Vec3 { x: 1.0, y: 1.0, z: 0.0 }
+    let c0 = w.child(s.copied, 0)?
+    let c1 = w.child(s.copied, 1)?
+    assert c0 != s.a
+    assert c1 != s.b
+    assert w.parents(c0)? == [s.copied]
+    assert w.parents(s.copied)?.is_empty()
+    assert w.location(c0)? == Vec3 { x: 3.0, y: 4.0, z: 0.0 }
+    assert w.location(c1)? == Vec3 { x: 5.0, y: 6.0, z: 0.0 }
+    assert w.child(s.other, 0)? != c0
+    assert w.location(w.child(s.other, 0)?)? == Vec3 { x: 3.0, y: 4.0, z: 0.0 }
+}
