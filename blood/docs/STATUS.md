@@ -5,7 +5,7 @@ of progress; do not rely on conversation history.
 
 States: `todo`, `running` (with branch name), `review`, `merged`, `blocked` (with reason).
 
-Last updated: 2026-12-31. Phase: 0 spikes merged. WP-01, WP-02, WP-03 running. Section 2.1 is a go. TeX outlines are blocked.
+Last updated: 2026-12-31. Phase: 0 spikes merged. WP-01 and WP-02 running. WP-03 merged. Section 2.1 is a go. TeX outlines are blocked.
 
 ## Owner decisions (PLAN.md section 7)
 
@@ -35,7 +35,7 @@ for the owner.
 | SP-6 hot reload | merged (`e39438c3`) | usable in-process: body edit keeps the hot-box index, layout change rejects it; WP-55 should hot-reload, not restart |
 | WP-01 fixtures and reference capture | running (`wp-01-fixtures`) | after SP-5. Same-renderer noise is 0; do not invent a cross-driver tolerance |
 | WP-02 scaffold and frozen interfaces | running (`wp-02-scaffold`) | after SP-2 and decision 001. Todo bodies only; do not port behavior |
-| WP-03 contracts.md | running (`wp-03-contracts`) | after SP-1. Docs only; cross-check the spike's packing, do not change it |
+| WP-03 contracts.md | merged | supervisor checked dtype offsets against the Python venv: frame 112, path uniform 192, path record 40, common 96, mandelbrot 304, newton 416. Python wins where the spike differed |
 
 ## Phases 1 to 6
 
@@ -51,3 +51,4 @@ All `todo`. Add a row here when a package is started.
 - 2026-12-31: SP-1 merged (`00ef4b21`). Section 2.1 is a go. Supervisor reran the GPU test (4 passed) and viewed the PNG. WP-02 and WP-03 started.
 - 2026-12-31: SP-5 merged (`fc34926c`). Python 3.14 venv captures no-text scenes headless. Supervisor recaptured Fills; byte-identical. WP-01 started.
 - 2026-12-31: SP-3 merged (`cc6686ea`). math.tex lays the formula out. text.font cannot outline Latin Modern Math (CFF). Glyphs have no source span. WP-42 path builder and `tex.part` wait.
+- 2026-12-31: WP-03 merged (`3a3a2911`). Contracts checked against live dtypes. Frame block is 112 bytes, not the comment's "last three floats". View upload is the transpose.
