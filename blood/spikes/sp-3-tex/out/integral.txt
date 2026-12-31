@@ -1,0 +1,71 @@
+formula: \int_0^1 x^2\,dx = \frac{1}{3}
+font: $HOME/.cache/manim-blood/fonts/latinmodern-math.otf
+face: LatinModernMath-Regular
+outline_format: OutlineFormat.Cff
+math.units_per_em: 1000
+face.units_per_em: 1000
+math.num_glyphs: 4802
+face.glyph_count: 4802
+font_bytes: 733736
+box width=311.851 height=75.528 depth=50.952 axis=12.000
+MathBox.text_len=0
+outline_cmds=0 outlined=0 refused=10
+outline_error=Kind.UnsupportedOutline at 0: unsupported outline format or feature
+
+== placed items ==
+0 PlacedItem.Glyph { x: 0.0, y: -3.8146973e-6, size: 48.0, codepoint: 8747, glyph_id: 3063 }
+  caller-visible span: none cmap_glyph=3049 advance_em=0.9990 label=int
+1 PlacedItem.Glyph { x: 76.32, y: 53.352005, size: 33.6, codepoint: 49, glyph_id: 18 }
+  caller-visible span: none cmap_glyph=18 advance_em=0.5000 label=1
+2 PlacedItem.Glyph { x: 47.952, y: -50.952003, size: 33.6, codepoint: 48, glyph_id: 17 }
+  caller-visible span: none cmap_glyph=17 advance_em=0.5000 label=0
+3 PlacedItem.Glyph { x: 103.808, y: 0.0, size: 48.0, codepoint: 119909, glyph_id: 1319 }
+  caller-visible span: none cmap_glyph=1319 advance_em=0.5720 label=x
+4 PlacedItem.Glyph { x: 131.264, y: 17.424, size: 33.6, codepoint: 50, glyph_id: 19 }
+  caller-visible span: none cmap_glyph=19 advance_em=0.5000 label=2
+5 PlacedItem.Glyph { x: 158.752, y: 0.0, size: 48.0, codepoint: 119889, glyph_id: 1299 }
+  caller-visible span: none cmap_glyph=1299 advance_em=0.5200 label=d
+6 PlacedItem.Glyph { x: 184.864, y: 0.0, size: 48.0, codepoint: 119909, glyph_id: 1319 }
+  caller-visible span: none cmap_glyph=1319 advance_em=0.5720 label=x
+7 PlacedItem.Glyph { x: 225.65334, y: 0.0, size: 48.0, codepoint: 61, glyph_id: 30 }
+  caller-visible span: none cmap_glyph=30 advance_em=0.7780 label==
+8 PlacedItem.Glyph { x: 282.0907, y: 32.496, size: 48.0, codepoint: 49, glyph_id: 18 }
+  caller-visible span: none cmap_glyph=18 advance_em=0.5000 label=1
+9 PlacedItem.Glyph { x: 282.0907, y: -32.928, size: 48.0, codepoint: 51, glyph_id: 20 }
+  caller-visible span: none cmap_glyph=20 advance_em=0.5000 label=3
+10 PlacedItem.Rule { x: 280.1707, y: 11.04, width: 27.84, height: 1.92 }
+  caller-visible span: none
+
+== nodes ==
+MathDoc.text= len=0
+0 Node.Glyph { codepoint: 8747, kind: AtomKind.Op, is_big_op: true, limits: LimitMode.NoLimits }
+1 Node.Glyph { codepoint: 48, kind: AtomKind.Ord, is_big_op: false, limits: LimitMode.NoLimits }
+2 Node.Glyph { codepoint: 49, kind: AtomKind.Ord, is_big_op: false, limits: LimitMode.NoLimits }
+3 Node.Scripts { base: NodeId { raw: 0 }, sub: Option.Some { value: NodeId { raw: 1 } }, sup: Option.Some { value: NodeId { raw: 2 } }, limits: LimitMode.NoLimits }
+4 Node.Glyph { codepoint: 119909, kind: AtomKind.Ord, is_big_op: false, limits: LimitMode.NoLimits }
+5 Node.Glyph { codepoint: 50, kind: AtomKind.Ord, is_big_op: false, limits: LimitMode.NoLimits }
+6 Node.Scripts { base: NodeId { raw: 4 }, sub: Option.None, sup: Option.Some { value: NodeId { raw: 5 } }, limits: LimitMode.NoLimits }
+7 Node.Space { mu: 3 }
+8 Node.Glyph { codepoint: 119889, kind: AtomKind.Ord, is_big_op: false, limits: LimitMode.NoLimits }
+9 Node.Glyph { codepoint: 119909, kind: AtomKind.Ord, is_big_op: false, limits: LimitMode.NoLimits }
+10 Node.Glyph { codepoint: 61, kind: AtomKind.Rel, is_big_op: false, limits: LimitMode.NoLimits }
+11 Node.Glyph { codepoint: 49, kind: AtomKind.Ord, is_big_op: false, limits: LimitMode.NoLimits }
+12 Node.Glyph { codepoint: 51, kind: AtomKind.Ord, is_big_op: false, limits: LimitMode.NoLimits }
+13 Node.Frac { num: NodeId { raw: 11 }, den: NodeId { raw: 12 } }
+14 Node.Row { items: NodeRange { start: 0, len: 7 } }
+
+== span probe ==
+source=\text{dx}
+source_dx_at=6
+MathDoc.text=dx
+TextRun.start=0 len=2 indexes MathDoc.text, not source
+MathBox.text=dx
+PlacedItem.Text byte_off=0 byte_len=2 text=dx
+formula glyphs carry no span field; this probe is a separate \text run.
+
+== types inspected ==
+PlacedItem.Glyph fields from Show have no source span.
+PlacedItem.Text has byte_off and byte_len into MathBox.text, not the caller source.
+Node.Glyph has codepoint, kind, is_big_op, limits. No TextSpan.
+Node.TextRun has span: TextSpan indexing MathDoc.text.
+push_node stores the token offset only for error reporting, then drops it.

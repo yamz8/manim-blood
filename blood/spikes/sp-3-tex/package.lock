@@ -1,0 +1,31 @@
+Lock {
+  deps: [
+    LockedDep {
+      name: "color"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      commit: "c3b7430d145ebedb7248e0b92a86780d14c8c211"
+      hash: "blake3:d1ed38cae69bceefd571c1647327a6146c5f1c13ccf3ae5ead16b9911e5b60ff"
+      path: "pkg/color"
+    }
+    LockedDep {
+      name: "math.tex"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.28"
+      commit: "c3b7430d145ebedb7248e0b92a86780d14c8c211"
+      hash: "blake3:695c5246cee9367174b581b59f737328cd620953ec67d67ddab533b1db873115"
+      path: "pkg/math/tex"
+      deps: ["color"]
+    }
+    LockedDep {
+      name: "text.font"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.28"
+      commit: "c3b7430d145ebedb7248e0b92a86780d14c8c211"
+      hash: "blake3:84a9ded47016bc9b64931054388b11f067962a5f86a1ff54ac9ace64255a3fbb"
+      path: "pkg/text/font"
+    }
+  ]
+}

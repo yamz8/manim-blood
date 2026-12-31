@@ -1,0 +1,589 @@
+namespace sp3
+
+priv struct CmdRow {
+    priv cmd: str
+    priv manim_count: u64
+}
+
+priv struct ProbeRow {
+    priv cmd: str
+    priv group: str
+    priv manim_count: u64
+    priv verdict: str
+    priv snippet: str
+    priv detail: str
+    priv glyphs: u64
+    priv rules: u64
+    priv lines: u64
+    priv texts: u64
+    priv missing_glyph: bool
+    priv bare: bool
+}
+
+/// Reads `TEX_TO_SYMBOL_COUNT` command names and counts from the Python reference file.
+priv fn load_commands(text: str) -> Vec<CmdRow> {
+    let rows: Vec<CmdRow> = []
+    let bytes: [u8] = text
+    let i: u64 = 0
+    while i + 3 < bytes.len() {
+        if bytes[i] == 0x52 && bytes[i + 1] == 0x22 {
+            let start = i + 2
+            let end = start
+            while end < bytes.len() && bytes[end] != 0x22 { end += 1 }
+            if end < bytes.len() && end > start {
+                let cmd = text[start..end].clone()
+                let colon = end + 1
+                while colon < bytes.len() && bytes[colon] != 0x3A { colon += 1 }
+                let n = colon + 1
+                while n < bytes.len() && (bytes[n] == 0x20 || bytes[n] == 0x09) { n += 1 }
+                let count: u64 = 0
+                let p = n
+                while p < bytes.len() && bytes[p] >= 0x30 && bytes[p] <= 0x39 {
+                    count = count * 10 + (bytes[p] - 0x30).to_u64()
+                    p += 1
+                }
+                if p > n && cmd.starts_with("\\") {
+                    rows.push(CmdRow { cmd, manim_count: count })
+                }
+                i = end + 1
+            } else {
+                i += 1
+            }
+        } else {
+            i += 1
+        }
+    }
+    rows
+}
+
+priv fn listed(name: str, table: str) -> bool {
+    let wrapped = "|"
+    wrapped.push(table)
+    wrapped.push("|")
+    let key = "|"
+    key.push(name)
+    key.push("|")
+    wrapped.contains(key)
+}
+
+priv fn cmd_body(cmd: str) -> str {
+    if cmd.starts_with("\\") && cmd.len() > 1 { cmd[1..].clone() } else { cmd.clone() }
+}
+
+priv fn group_of(cmd: str) -> str {
+    let body = cmd_body(cmd)
+    if listed(body, "!|,|:|;|>|quad|qquad|thinspace|-|/") { return "spacing" }
+    if listed(body, "left|right|big|Big") { return "delimiter" }
+    if listed(body, "overbrace|underbrace|underline") { return "accent" }
+    if body == "sqrt" { return "radical" }
+    if listed(body, "text|textbf|emph|mbox") { return "text" }
+    if listed(body, "mathcal|cal|bf|it|rm|sc|sf|sl|tt|mit|mathds|boldmath|unboldmath") { return "alphabet" }
+    if listed(body, "displaystyle|textstyle|scriptstyle|scriptscriptstyle") { return "style" }
+    if body == "pmod" { return "mod" }
+    if listed(
+        body,
+        "arccos|arcsin|arctan|arg|bmod|cos|cosh|cot|coth|csc|deg|det|dim|exp|gcd|hom|inf|ker|lg|lim|liminf|limsup|ln|log|max|min|Pr|sec|sin|sinh|sup|tan|tanh",
+    ) {
+        return "operator"
+    }
+    if listed(
+        body,
+        "bigodot|bigoplus|bowtie|cdots|circ|cong|ddots|div|doteq|dots|hookleftarrow|hookrightarrow|iff|Im|ldots|longleftarrow|Longleftarrow|longleftrightarrow|Longleftrightarrow|longmapsto|longrightarrow|Longrightarrow|mapsto|models|ne|neq|notin|Re|vdots",
+    ) {
+        return "symbol"
+    }
+    if listed(body, "aa|AA|ae|AE|l|L|o|O|oe|OE|ss") { return "text-mode-letter" }
+    "document"
+}
+
+priv fn with_cmd(prefix: str, cmd: str, suffix: str) -> str {
+    let s = ""
+    s.push(prefix)
+    s.push(cmd)
+    s.push(suffix)
+    s
+}
+
+priv fn snippets_for(cmd: str, group: str) -> Vec<str> {
+    let out: Vec<str> = []
+    if group == "spacing" {
+        out.push(with_cmd("a", cmd, "b"))
+        out.push(cmd.clone())
+    } else if group == "delimiter" && (cmd == "\\left" || cmd == "\\right") {
+        out.push("\\left(x\\right)")
+        out.push(cmd.clone())
+    } else if group == "delimiter" {
+        out.push(with_cmd("", cmd, "("))
+        out.push(cmd.clone())
+    } else if group == "accent" || group == "radical" || group == "text" || group == "mod" {
+        out.push(with_cmd("", cmd, "{x}"))
+        out.push(cmd.clone())
+    } else if group == "alphabet" {
+        out.push(with_cmd("", cmd, "{A}"))
+        out.push(with_cmd("{", cmd, " A}"))
+        out.push(cmd.clone())
+    } else if group == "style" {
+        out.push(with_cmd("", cmd, " x"))
+        out.push(cmd.clone())
+    } else if group == "operator" || group == "symbol" {
+        out.push(cmd.clone())
+    } else {
+        out.push(with_cmd("", cmd, "{x}"))
+        out.push(with_cmd("{", cmd, " x}"))
+        out.push(cmd.clone())
+    }
+    out
+}
+
+priv struct AstFacts {
+    priv glyphs: u64
+    priv spaces: u64
+    priv groups: u64
+    priv text_runs: u64
+    priv styles: u64
+    priv sqrts: u64
+    priv delimited: u64
+    priv sized: u64
+    priv accents: u64
+    priv fracs: u64
+    priv matrices: u64
+    priv colors: u64
+    priv roman_glyphs: u64
+    priv first_cp: u32
+    priv has_glyph: bool
+    priv summary: str
+}
+
+priv fn inspect_doc(doc: math.tex.MathDoc) -> AstFacts {
+    let facts = AstFacts {
+        glyphs: 0,
+        spaces: 0,
+        groups: 0,
+        text_runs: 0,
+        styles: 0,
+        sqrts: 0,
+        delimited: 0,
+        sized: 0,
+        accents: 0,
+        fracs: 0,
+        matrices: 0,
+        colors: 0,
+        roman_glyphs: 0,
+        first_cp: 0,
+        has_glyph: false,
+        summary: "",
+    }
+    let i: u64 = 0
+    while i < doc.nodes.len() {
+        let node = doc.nodes[i]
+        if i > 0 { facts.summary.push(" ") }
+        facts.summary.push(node_name(node))
+        match node {
+            .Glyph { codepoint, .. } => {
+                facts.glyphs += 1
+                if !facts.has_glyph {
+                    facts.first_cp = codepoint
+                    facts.has_glyph = true
+                }
+                if codepoint < 128 { facts.roman_glyphs += 1 }
+            }
+            .Space { .. } | .StyleSpace { .. } => facts.spaces += 1
+            .Group { .. } => facts.groups += 1
+            .TextRun { .. } => facts.text_runs += 1
+            .SetStyle { .. } => facts.styles += 1
+            .Sqrt { .. } => facts.sqrts += 1
+            .Delimited { .. } => facts.delimited += 1
+            .SizedDelimiter { .. } => facts.sized += 1
+            .Accent { .. } => facts.accents += 1
+            .Frac { .. } | .Binom { .. } | .ContinuedFrac { .. } => facts.fracs += 1
+            .Matrix { .. } => facts.matrices += 1
+            .Color { .. } | .SetColor { .. } => facts.colors += 1
+            _ => {}
+        }
+        i += 1
+    }
+    facts
+}
+
+priv fn node_name(node: math.tex.Node) -> str {
+    match node {
+        .Empty => "Empty"
+        .Glyph { .. } => "Glyph"
+        .Space { .. } => "Space"
+        .StyleSpace { .. } => "StyleSpace"
+        .Row { .. } => "Row"
+        .Group { .. } => "Group"
+        .TextRun { .. } => "TextRun"
+        .SetStyle { .. } => "SetStyle"
+        .Scripts { .. } => "Scripts"
+        .Frac { .. } => "Frac"
+        .Binom { .. } => "Binom"
+        .ContinuedFrac { .. } => "ContinuedFrac"
+        .Stack { .. } => "Stack"
+        .Negate { .. } => "Negate"
+        .Sqrt { .. } => "Sqrt"
+        .Delimited { .. } => "Delimited"
+        .Middle { .. } => "Middle"
+        .SizedDelimiter { .. } => "SizedDelimiter"
+        .Accent { .. } => "Accent"
+        .ExtensibleArrow { .. } => "ExtensibleArrow"
+        .Phantom { .. } => "Phantom"
+        .Boxed { .. } => "Boxed"
+        .Cancel { .. } => "Cancel"
+        .Color { .. } => "Color"
+        .SetColor { .. } => "SetColor"
+        .Matrix { .. } => "Matrix"
+    }
+}
+
+priv fn construct_present(group: str, facts: AstFacts) -> bool {
+    if group == "spacing" { return facts.spaces > 0 }
+    if group == "operator" { return facts.groups > 0 && facts.roman_glyphs >= 2 }
+    if group == "symbol" { return facts.glyphs > 0 }
+    if group == "delimiter" { return facts.delimited > 0 || facts.sized > 0 }
+    if group == "accent" { return facts.accents > 0 }
+    if group == "radical" { return facts.sqrts > 0 }
+    if group == "text" { return facts.text_runs > 0 }
+    if group == "alphabet" { return facts.has_glyph && facts.first_cp != 0x41 }
+    if group == "style" { return facts.styles > 0 }
+    if group == "mod" { return facts.groups > 0 && facts.roman_glyphs >= 3 }
+    false
+}
+
+priv struct ItemCounts {
+    priv glyphs: u64
+    priv rules: u64
+    priv lines: u64
+    priv texts: u64
+    priv missing_glyph: bool
+    priv error: str
+}
+
+priv fn count_items(box: math.tex.MathBox) -> ItemCounts {
+    let counts = ItemCounts { glyphs: 0, rules: 0, lines: 0, texts: 0, missing_glyph: false, error: "" }
+    let i: u64 = 0
+    while i < box.items.len() {
+        match box.items[i] {
+            .Glyph { glyph_id, .. } => {
+                counts.glyphs += 1
+                if glyph_id == 0 { counts.missing_glyph = true }
+            }
+            .Rule { .. } => counts.rules += 1
+            .Line { .. } => counts.lines += 1
+            .Text { .. } => counts.texts += 1
+        }
+        i += 1
+    }
+    counts
+}
+
+priv fn typeset_counts(src: str, font: math.tex.MathFont) -> ItemCounts {
+    match (try math.tex.typeset_font(src, math.tex.LayoutOptions.display(16.0), font)) {
+        .Ok(box) => count_items(box)
+        .Err(e) => ItemCounts {
+            glyphs: 0,
+            rules: 0,
+            lines: 0,
+            texts: 0,
+            missing_glyph: false,
+            error: std.text.show(e),
+        }
+    }
+}
+
+priv fn probe_one(row: CmdRow, font: math.tex.MathFont) -> ProbeRow {
+    let group = group_of(row.cmd.clone())
+    let tries = snippets_for(row.cmd.clone(), group.clone())
+    let first_err = ""
+    let i: u64 = 0
+    while i < tries.len() {
+        let snippet = tries[i].clone()
+        match (try math.tex.parse(snippet.clone())) {
+            .Ok(doc) => {
+                let facts = inspect_doc(doc)
+                let counts = typeset_counts(snippet.clone(), font)
+                let bare = snippet == row.cmd
+                let verdict = if construct_present(group.clone(), facts) {
+                    "supported"
+                } else {
+                    "parsed-but-not-the-command"
+                }
+                let detail = ""
+                detail.push(facts.summary.clone())
+                if counts.error.len() > 0 {
+                    detail.push(" layout=")
+                    detail.push(counts.error.clone())
+                }
+                if counts.missing_glyph { detail.push(" missing-glyph") }
+                if !bare { detail.push(" wrapped-snippet") }
+                return ProbeRow {
+                    cmd: row.cmd.clone(),
+                    group,
+                    manim_count: row.manim_count,
+                    verdict,
+                    snippet,
+                    detail,
+                    glyphs: counts.glyphs,
+                    rules: counts.rules,
+                    lines: counts.lines,
+                    texts: counts.texts,
+                    missing_glyph: counts.missing_glyph,
+                    bare,
+                }
+            }
+            .Err(e) => {
+                if i == 0 { first_err = std.text.show(e) }
+            }
+        }
+        i += 1
+    }
+    let snippet = if tries.len() > 0 { tries[0].clone() } else { row.cmd.clone() }
+    ProbeRow {
+        cmd: row.cmd.clone(),
+        group,
+        manim_count: row.manim_count,
+        verdict: "rejected",
+        snippet,
+        detail: first_err,
+        glyphs: 0,
+        rules: 0,
+        lines: 0,
+        texts: 0,
+        missing_glyph: false,
+        bare: false,
+    }
+}
+
+priv struct CoverageReport {
+    priv text: str
+    priv supported: u64
+    priv parsed_not: u64
+    priv rejected: u64
+    priv command_count: u64
+}
+
+priv fn cover_commands(rows: Vec<CmdRow>, font: math.tex.MathFont) -> CoverageReport {
+    let probed: Vec<ProbeRow> = []
+    let i: u64 = 0
+    while i < rows.len() {
+        probed.push(probe_one(rows[i], font))
+        i += 1
+    }
+    let supported: u64 = 0
+    let parsed_not: u64 = 0
+    let rejected: u64 = 0
+    let j: u64 = 0
+    while j < probed.len() {
+        if probed[j].verdict == "supported" {
+            supported += 1
+        } else if probed[j].verdict == "parsed-but-not-the-command" {
+            parsed_not += 1
+        } else {
+            rejected += 1
+        }
+        j += 1
+    }
+    let text = ""
+    text.push("commands ")
+    std.text.push_u64(mut text, rows.len())
+    text.push(" supported ")
+    std.text.push_u64(mut text, supported)
+    text.push(" parsed-but-not-the-command ")
+    std.text.push_u64(mut text, parsed_not)
+    text.push(" rejected ")
+    std.text.push_u64(mut text, rejected)
+    text.push("\n")
+    text.push("typeset with math.tex.typeset_font, LayoutOptions.display(16), Latin Modern Math\n")
+    text.push("manim_count is TEX_TO_SYMBOL_COUNT. glyph/rule/line/text counts are PlacedItems of the successful snippet.\n")
+    text.push("count compare is only meaningful when bare=1 (the snippet is the command alone).\n")
+    append_group_summary(mut text, probed)
+    text.push("\n== rows ==\n")
+    text.push("verdict\tgroup\tbare\tcmd\tmanim_count\tglyphs\trules\tlines\ttexts\tsnippet\tdetail\n")
+    let k: u64 = 0
+    while k < probed.len() {
+        append_row(mut text, probed[k])
+        k += 1
+    }
+    text.push("\n== rejected ==\n")
+    append_verdict(mut text, probed, "rejected")
+    text.push("\n== parsed-but-not-the-command ==\n")
+    append_verdict(mut text, probed, "parsed-but-not-the-command")
+    text.push("\n== bare count mismatches (supported symbols and operators) ==\n")
+    append_mismatches(mut text, probed)
+    text.push("\n== extras (not in TEX_TO_SYMBOL_COUNT) ==\n")
+    append_extras(mut text, font)
+    CoverageReport { text, supported, parsed_not, rejected, command_count: rows.len() }
+}
+
+priv fn append_group_summary(mut text: str, rows: Vec<ProbeRow>) {
+    let groups: Vec<str> = [
+        "spacing",
+        "symbol",
+        "operator",
+        "delimiter",
+        "accent",
+        "radical",
+        "text",
+        "alphabet",
+        "style",
+        "mod",
+        "text-mode-letter",
+        "document",
+    ]
+    text.push("\n== by group ==\n")
+    let g: u64 = 0
+    while g < groups.len() {
+        let name = groups[g].clone()
+        let s: u64 = 0
+        let p: u64 = 0
+        let r: u64 = 0
+        let i: u64 = 0
+        while i < rows.len() {
+            if rows[i].group == name {
+                if rows[i].verdict == "supported" {
+                    s += 1
+                } else if rows[i].verdict == "parsed-but-not-the-command" {
+                    p += 1
+                } else {
+                    r += 1
+                }
+            }
+            i += 1
+        }
+        text.push(name)
+        text.push(" supported=")
+        std.text.push_u64(mut text, s)
+        text.push(" parsed-not=")
+        std.text.push_u64(mut text, p)
+        text.push(" rejected=")
+        std.text.push_u64(mut text, r)
+        text.push("\n")
+        g += 1
+    }
+}
+
+priv fn append_row(mut text: str, row: ProbeRow) {
+    text.push(row.verdict.clone())
+    text.push("\t")
+    text.push(row.group.clone())
+    text.push("\t")
+    if row.bare { text.push("1") } else { text.push("0") }
+    text.push("\t")
+    text.push(row.cmd.clone())
+    text.push("\t")
+    std.text.push_u64(mut text, row.manim_count)
+    text.push("\t")
+    std.text.push_u64(mut text, row.glyphs)
+    text.push("\t")
+    std.text.push_u64(mut text, row.rules)
+    text.push("\t")
+    std.text.push_u64(mut text, row.lines)
+    text.push("\t")
+    std.text.push_u64(mut text, row.texts)
+    text.push("\t")
+    text.push(row.snippet.clone())
+    text.push("\t")
+    text.push(row.detail.clone())
+    text.push("\n")
+}
+
+priv fn append_verdict(mut text: str, rows: Vec<ProbeRow>, verdict: str) {
+    let i: u64 = 0
+    let any = false
+    while i < rows.len() {
+        if rows[i].verdict == verdict {
+            any = true
+            text.push(rows[i].cmd.clone())
+            text.push(" snippet=")
+            text.push(rows[i].snippet.clone())
+            text.push(" ")
+            text.push(rows[i].detail.clone())
+            text.push("\n")
+        }
+        i += 1
+    }
+    if !any { text.push("(none)\n") }
+}
+
+priv fn append_mismatches(mut text: str, rows: Vec<ProbeRow>) {
+    let i: u64 = 0
+    let any = false
+    while i < rows.len() {
+        let row = rows[i]
+        let comparable = row.bare && row.verdict == "supported" && (row.group == "symbol" || row.group == "operator")
+        if comparable && row.glyphs != row.manim_count {
+            any = true
+            text.push(row.cmd.clone())
+            text.push(" manim=")
+            std.text.push_u64(mut text, row.manim_count)
+            text.push(" placed_glyphs=")
+            std.text.push_u64(mut text, row.glyphs)
+            text.push("\n")
+        }
+        i += 1
+    }
+    if !any { text.push("(none)\n") }
+}
+
+priv fn append_extras(mut text: str, font: math.tex.MathFont) {
+    let extras: Vec<str> = [
+        "\\int",
+        "\\int_0^1",
+        "\\frac{1}{3}",
+        "x^2",
+        "x_0",
+        "\\left(x\\right)",
+        "\\begin{matrix}a&b\\\\c&d\\end{matrix}",
+        "\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}",
+        "\\begin{bmatrix}1&0\\\\0&1\\end{bmatrix}",
+        "\\begin{align*}x&=y\\end{align*}",
+        "\\color{red}x",
+        "\\textcolor{blue}{x}",
+        "\\textbf{hi}",
+        "\\text{hi}",
+        "\\mathrm{dx}",
+        "\\mathbf{x}",
+        "\\hat{a}",
+        "\\sqrt{x}",
+        "\\sqrt[3]{x}",
+        "\\boxed{x}",
+    ]
+    let i: u64 = 0
+    while i < extras.len() {
+        let src = extras[i].clone()
+        text.push("snippet ")
+        text.push(src.clone())
+        text.push("\n")
+        match (try math.tex.parse(src.clone())) {
+            .Err(e) => {
+                text.push("  parse ")
+                text.push(std.text.show(e))
+                text.push("\n")
+            }
+            .Ok(doc) => {
+                let facts = inspect_doc(doc)
+                text.push("  parse ")
+                text.push(facts.summary)
+                text.push("\n")
+                let counts = typeset_counts(src.clone(), font)
+                if counts.error.len() > 0 {
+                    text.push("  layout ")
+                    text.push(counts.error.clone())
+                    text.push("\n")
+                } else {
+                    text.push("  items glyphs=")
+                    std.text.push_u64(mut text, counts.glyphs)
+                    text.push(" rules=")
+                    std.text.push_u64(mut text, counts.rules)
+                    text.push(" lines=")
+                    std.text.push_u64(mut text, counts.lines)
+                    text.push(" texts=")
+                    std.text.push_u64(mut text, counts.texts)
+                    if counts.missing_glyph { text.push(" missing-glyph") }
+                    text.push("\n")
+                }
+            }
+        }
+        i += 1
+    }
+}

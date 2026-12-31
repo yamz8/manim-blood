@@ -1,0 +1,30 @@
+namespace sp3
+
+test "typesets the integral from the cached font and writes an svg path" {
+    provide { std.sys.Host } {
+        match (try write_spike_outputs()) {
+            .Err(e) => std.test.fail_msg(SpikeError.message(e))
+            .Ok(outputs) => {
+                assert outputs.command_count == 184
+                assert outputs.supported + outputs.parsed_not + outputs.rejected == 184
+                assert outputs.glyph_count >= 8
+                assert outputs.rule_count >= 1
+                assert outputs.has_integral
+                assert outputs.has_fraction_rule
+                assert outputs.outline_format.contains("Cff")
+                assert outputs.outline_error.contains("UnsupportedOutline")
+                assert outputs.outline_cmds == 0
+                assert !outputs.glyph_show_has_span
+                assert outputs.svg.contains("<path")
+                assert outputs.svg.contains("Z")
+                assert outputs.svg.len() > 400
+                assert outputs.dump.contains("source_dx_at=6")
+                assert outputs.dump.contains("caller-visible span: none")
+                assert std.sys.Fs.exists(outputs.svg_rel.clone())?
+                let written = std.sys.Fs.read_text(outputs.svg_rel.clone())?
+                assert written.contains("M")
+                assert written.len() > 400
+            }
+        }
+    }
+}

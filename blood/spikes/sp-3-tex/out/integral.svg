@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="767.70" height="396.96" viewBox="0 0 767.70 396.96">
+<desc>\int_0^1 x^2\,dx = \frac{1}{3} laid out by math.tex. Y is flipped from y-up points to y-down SVG.</desc>
+<!-- outlines: text.font refused glyph outlines (Kind.UnsupportedOutline at 0: unsupported outline format or feature). Red marks are pen origins and advances, not outlines. Guides are annotations, not placed items. -->
+<rect width="100%" height="100%" fill="#fff"/>
+<g id="guides" fill="none" stroke="#ddd" stroke-width="1">
+<path d="M72.00 223.06 H695.70"/>
+<path d="M72.00 199.06 H695.70"/>
+</g>
+<g id="rules" fill="#111">
+<path d="M632.34 197.14H688.02V200.98H632.34Z "/>
+</g>
+<g id="lines">
+</g>
+<g id="outlines" fill="#111">
+</g>
+<g id="advances" fill="none" stroke="#c45" stroke-width="1.25">
+<path d="M72.00 223.06H167.90M72.00 215.06V231.06 M224.64 116.35H258.24M224.64 108.35V124.35 M167.90 324.96H201.50M167.90 316.96V332.96 M279.62 223.06H334.53M279.62 215.06V231.06 M334.53 188.21H368.13M334.53 180.21V196.21 M389.50 223.06H439.42M389.50 215.06V231.06 M441.73 223.06H496.64M441.73 215.06V231.06 M523.31 223.06H597.99M523.31 215.06V231.06 M636.18 158.06H684.18M636.18 150.06V166.06 M636.18 288.91H684.18M636.18 280.91V296.91 "/>
+</g>
+<g id="labels">
+<text x="72.00" y="213.06" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">int</text><text x="224.64" y="106.35" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">1</text><text x="167.90" y="314.96" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">0</text><text x="279.62" y="213.06" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">x</text><text x="334.53" y="178.21" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">2</text><text x="389.50" y="213.06" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">d</text><text x="441.73" y="213.06" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">x</text><text x="523.31" y="213.06" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">=</text><text x="636.18" y="148.06" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">1</text><text x="636.18" y="278.91" font-family="Liberation Sans, Noto Sans, sans-serif" font-size="12" fill="#333">3</text></g>
+</svg>

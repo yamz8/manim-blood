@@ -1,0 +1,339 @@
+namespace sp3
+
+/// Display-style formula from the SP-3 brief.
+priv const FORMULA: str = "\\int_0^1 x^2\\,dx = \\frac{1}{3}"
+
+/// Font size in points. Large enough that a raster of the SVG can be judged.
+priv const FONT_SIZE: f32 = 48.0
+
+/// Failure from the spike. Messages do not include a home-directory path.
+pub enum SpikeError {
+    MissingHome
+    FontMissing
+    Font(str)
+    Face(str)
+    Typeset(str)
+    Read(str)
+    Write(str)
+    BadCommands(str)
+}
+
+pub fn SpikeError.message(e: SpikeError) -> str {
+    match e {
+        .MissingHome => "HOME is unset"
+        .FontMissing => "cached Latin Modern Math was not found under $$HOME/.cache/manim-blood/fonts/"
+        .Font(detail) => detail.clone()
+        .Face(detail) => detail.clone()
+        .Typeset(detail) => detail.clone()
+        .Read(detail) => detail.clone()
+        .Write(detail) => detail.clone()
+        .BadCommands(detail) => detail.clone()
+    }
+}
+
+/// Counts and paths produced by one run of the spike.
+pub struct SpikeOutputs {
+    pub svg_rel: str
+    pub dump_rel: str
+    pub coverage_rel: str
+    pub svg: str
+    pub dump: str
+    pub glyph_count: u64
+    pub rule_count: u64
+    pub line_count: u64
+    pub text_count: u64
+    pub outline_format: str
+    pub outline_error: str
+    pub outline_cmds: u64
+    pub has_integral: bool
+    pub has_fraction_rule: bool
+    pub glyph_show_has_span: bool
+    pub supported: u64
+    pub parsed_not: u64
+    pub rejected: u64
+    pub command_count: u64
+}
+
+/// Typesets the formula, writes the SVG and dumps, and probes the manim command list.
+pub fn write_spike_outputs() -> SpikeOutputs needs { std.sys.Fs, std.sys.Env } fails { SpikeError } {
+    let bytes = read_font()?
+    if bytes.len() < 4 || bytes[0] != 0x4F || bytes[1] != 0x54 || bytes[2] != 0x54 || bytes[3] != 0x4F {
+        fail .Font("cached font magic is not OTTO")
+    }
+    let font = math.tex.parse_font(bytes) catch { e => fail .Font(std.text.show(e)) }
+    let face = text.font.Face.from_bytes(bytes) catch { e => fail .Face(std.text.show(e)) }
+    let box = math.tex.typeset_font(FORMULA, math.tex.LayoutOptions.display(FONT_SIZE), font) catch { e =>
+        fail .Typeset(std.text.show(e))
+    }
+    let doc = math.tex.parse(FORMULA) catch { e => fail .Typeset(std.text.show(e)) }
+    let built = build_svg(box, font, face)
+    let dump = build_dump(box, doc, font, face, built, bytes.len())?
+    let commands = read_command_list()?
+    if commands.len() == 0 { fail .BadCommands("no commands extracted") }
+    let coverage = cover_commands(commands, font)
+    let out = out_dir()?
+    std.sys.Fs.make_dir_all(out) catch { e => fail .Write(io_kind(e)) }
+    let svg_rel = std.path.join(out, "integral.svg")
+    let dump_rel = std.path.join(out, "integral.txt")
+    let coverage_rel = std.path.join(out, "coverage.txt")
+    std.sys.write_text(svg_rel, built.svg) catch { e => fail .Write(io_kind(e)) }
+    std.sys.write_text(dump_rel, dump) catch { e => fail .Write(io_kind(e)) }
+    std.sys.write_text(coverage_rel, coverage.text) catch { e => fail .Write(io_kind(e)) }
+    let counts = count_formula(box)
+    SpikeOutputs {
+        svg_rel,
+        dump_rel,
+        coverage_rel,
+        svg: built.svg.clone(),
+        dump,
+        glyph_count: counts.glyphs,
+        rule_count: counts.rules,
+        line_count: counts.lines,
+        text_count: counts.texts,
+        outline_format: std.text.show(face.outline_format()),
+        outline_error: built.outline_error.clone(),
+        outline_cmds: built.outline_cmds,
+        has_integral: counts.has_integral,
+        has_fraction_rule: counts.has_fraction_rule,
+        glyph_show_has_span: counts.glyph_show_has_span,
+        supported: coverage.supported,
+        parsed_not: coverage.parsed_not,
+        rejected: coverage.rejected,
+        command_count: coverage.command_count,
+    }
+}
+
+@derive(Copy)
+priv struct FormulaCounts {
+    priv glyphs: u64
+    priv rules: u64
+    priv lines: u64
+    priv texts: u64
+    priv has_integral: bool
+    priv has_fraction_rule: bool
+    priv glyph_show_has_span: bool
+}
+
+priv fn count_formula(box: math.tex.MathBox) -> FormulaCounts {
+    let counts = FormulaCounts {
+        glyphs: 0,
+        rules: 0,
+        lines: 0,
+        texts: 0,
+        has_integral: false,
+        has_fraction_rule: false,
+        glyph_show_has_span: false,
+    }
+    let i: u64 = 0
+    while i < box.items.len() {
+        match box.items[i] {
+            .Glyph { codepoint, .. } => {
+                counts.glyphs += 1
+                if codepoint == 0x222B { counts.has_integral = true }
+                let shown = std.text.show(box.items[i])
+                if shown.contains("span") || shown.contains("byte_off") || shown.contains("byte_len") {
+                    counts.glyph_show_has_span = true
+                }
+            }
+            .Rule { width, height, .. } => {
+                counts.rules += 1
+                if width > height * 2.0 && width > 4.0 { counts.has_fraction_rule = true }
+            }
+            .Line { .. } => counts.lines += 1
+            .Text { .. } => counts.texts += 1
+        }
+        i += 1
+    }
+    counts
+}
+
+priv fn build_dump(
+    box: math.tex.MathBox,
+    doc: math.tex.MathDoc,
+    font: math.tex.MathFont,
+    face: text.font.Face,
+    built: SvgBuilt,
+    face_bytes: u64,
+) -> str fails { SpikeError } {
+    let s = ""
+    s.push("formula: ")
+    s.push(FORMULA)
+    s.push("\nfont: $$HOME/.cache/manim-blood/fonts/latinmodern-math.otf\n")
+    s.push("face: ")
+    s.push(face.full_name() ?? "unknown")
+    s.push("\noutline_format: ")
+    s.push(std.text.show(face.outline_format()))
+    s.push("\nmath.units_per_em: ")
+    std.text.push_u64(mut s, font.units_per_em.to_u64())
+    s.push("\nface.units_per_em: ")
+    std.text.push_u64(mut s, face.metrics().units_per_em.to_u64())
+    s.push("\nmath.num_glyphs: ")
+    std.text.push_u64(mut s, font.num_glyphs.to_u64())
+    s.push("\nface.glyph_count: ")
+    std.text.push_u64(mut s, face.glyph_count().to_u64())
+    s.push("\nfont_bytes: ")
+    std.text.push_u64(mut s, face_bytes)
+    s.push("\nbox width=")
+    std.text.push_f32(mut s, box.width, 3)
+    s.push(" height=")
+    std.text.push_f32(mut s, box.height, 3)
+    s.push(" depth=")
+    std.text.push_f32(mut s, box.depth, 3)
+    s.push(" axis=")
+    std.text.push_f32(mut s, box.axis, 3)
+    s.push("\nMathBox.text_len=")
+    std.text.push_u64(mut s, box.text.len())
+    s.push("\noutline_cmds=")
+    std.text.push_u64(mut s, built.outline_cmds)
+    s.push(" outlined=")
+    std.text.push_u64(mut s, built.outlined)
+    s.push(" refused=")
+    std.text.push_u64(mut s, built.refused)
+    s.push("\noutline_error=")
+    s.push(built.outline_error.clone())
+    s.push("\n\n== placed items ==\n")
+    append_items(mut s, box, font)
+    s.push("\n== nodes ==\n")
+    append_nodes(mut s, doc)
+    s.push("\n== span probe ==\n")
+    s.push(span_probe(font)?)
+    s.push("\n== types inspected ==\n")
+    s.push("PlacedItem.Glyph fields from Show have no source span.\n")
+    s.push("PlacedItem.Text has byte_off and byte_len into MathBox.text, not the caller source.\n")
+    s.push("Node.Glyph has codepoint, kind, is_big_op, limits. No TextSpan.\n")
+    s.push("Node.TextRun has span: TextSpan indexing MathDoc.text.\n")
+    s.push("push_node stores the token offset only for error reporting, then drops it.\n")
+    s
+}
+
+priv fn append_items(mut s: str, box: math.tex.MathBox, font: math.tex.MathFont) {
+    let i: u64 = 0
+    while i < box.items.len() {
+        std.text.push_u64(mut s, i)
+        s.push(" ")
+        s.push(std.text.show(box.items[i]))
+        s.push("\n")
+        if box.items[i] is .Glyph { codepoint, glyph_id, .. } {
+            s.push("  caller-visible span: none")
+            s.push(" cmap_glyph=")
+            std.text.push_u64(mut s, font.lookup_glyph(codepoint).to_u64())
+            s.push(" advance_em=")
+            std.text.push_f32(mut s, font.advance_width(glyph_id), 4)
+            s.push(" label=")
+            s.push(cp_label(codepoint))
+            s.push("\n")
+        } else if box.items[i] is .Text { .. } {
+            s.push("  span indexes MathBox.text\n")
+        } else {
+            s.push("  caller-visible span: none\n")
+        }
+        i += 1
+    }
+}
+
+priv fn append_nodes(mut s: str, doc: math.tex.MathDoc) {
+    s.push("MathDoc.text=")
+    s.push(doc.text.clone())
+    s.push(" len=")
+    std.text.push_u64(mut s, doc.text.len())
+    s.push("\n")
+    let i: u64 = 0
+    while i < doc.nodes.len() {
+        std.text.push_u64(mut s, i)
+        s.push(" ")
+        s.push(std.text.show(doc.nodes[i]))
+        s.push("\n")
+        i += 1
+    }
+}
+
+priv fn span_probe(font: math.tex.MathFont) -> str fails { SpikeError } {
+    let src = "\\text{dx}"
+    let doc = math.tex.parse(src) catch { e => fail .Typeset(std.text.show(e)) }
+    let box = math.tex.typeset_font(src, math.tex.LayoutOptions.display(FONT_SIZE), font) catch { e =>
+        fail .Typeset(std.text.show(e))
+    }
+    let s = ""
+    s.push("source=")
+    s.push(src)
+    s.push("\n")
+    let dx_at = src.find("dx") catch { _ => fail .Typeset("span probe missing dx") }
+    s.push("source_dx_at=")
+    std.text.push_u64(mut s, dx_at)
+    s.push("\nMathDoc.text=")
+    s.push(doc.text.clone())
+    s.push("\n")
+    let i: u64 = 0
+    while i < doc.nodes.len() {
+        if doc.nodes[i] is .TextRun { span } {
+            s.push("TextRun.start=")
+            std.text.push_u64(mut s, span.start.to_u64())
+            s.push(" len=")
+            std.text.push_u64(mut s, span.len.to_u64())
+            s.push(" indexes MathDoc.text, not source\n")
+        }
+        i += 1
+    }
+    s.push("MathBox.text=")
+    s.push(box.text.clone())
+    s.push("\n")
+    let j: u64 = 0
+    while j < box.items.len() {
+        if box.items[j] is .Text { byte_off, byte_len, .. } {
+            s.push("PlacedItem.Text byte_off=")
+            std.text.push_u64(mut s, byte_off.to_u64())
+            s.push(" byte_len=")
+            std.text.push_u64(mut s, byte_len.to_u64())
+            s.push(" text=")
+            if box.text_at(byte_off, byte_len) is .Some(run) { s.push(run) }
+            s.push("\n")
+        }
+        j += 1
+    }
+    s.push("formula glyphs carry no span field; this probe is a separate \\text run.\n")
+    s
+}
+
+priv fn read_font() -> Vec<u8> needs { std.sys.Fs, std.sys.Env } fails { SpikeError } {
+    let home = std.sys.Env.var("HOME") ?? fail .MissingHome
+    let path = ""
+    path.push(home)
+    path.push("/.cache/manim-blood/fonts/latinmodern-math.otf")
+    if !file_exists(path.clone())? { fail .FontMissing }
+    std.sys.Fs.read(path) catch { e => fail .Read(io_kind(e)) }
+}
+
+priv fn read_command_list() -> Vec<CmdRow> needs { std.sys.Fs } fails { SpikeError } {
+    let candidates: Vec<str> = [
+        "../../../manimlib/utils/tex_to_symbol_count.py",
+        "manimlib/utils/tex_to_symbol_count.py",
+        "../../manimlib/utils/tex_to_symbol_count.py",
+    ]
+    let i: u64 = 0
+    while i < candidates.len() {
+        let path = candidates[i].clone()
+        if file_exists(path.clone())? {
+            let text = std.sys.Fs.read_text(path) catch {
+                std.sys.IoError { kind, .. } => fail .Read(std.text.show(kind))
+                std.Malformed { .. } => fail .Read("command list is not utf-8")
+            }
+            return load_commands(text)
+        }
+        i += 1
+    }
+    fail .BadCommands("tex_to_symbol_count.py was not found from the working directory")
+}
+
+priv fn out_dir() -> str needs { std.sys.Fs } fails { SpikeError } {
+    if file_exists("package.blood")? { return "out" }
+    if file_exists("blood/spikes/sp-3-tex/package.blood")? { return "blood/spikes/sp-3-tex/out" }
+    "out"
+}
+
+priv fn file_exists(path: str) -> bool needs { std.sys.Fs } fails { SpikeError } {
+    std.sys.Fs.exists(path) catch { e => fail .Read(io_kind(e)) }
+}
+
+priv fn io_kind(e: std.sys.IoError) -> str {
+    std.text.show(e.kind)
+}
