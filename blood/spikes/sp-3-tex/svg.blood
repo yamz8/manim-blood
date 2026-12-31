@@ -1,0 +1,366 @@
+namespace sp3
+
+/// SVG display scale applied on top of `math.tex` point coordinates.
+priv const SVG_SCALE: f32 = 2.0
+
+/// Padding around the formula, in `math.tex` points, before `SVG_SCALE`.
+priv const SVG_PAD: f32 = 36.0
+
+/// Collects one glyph outline and turns it into an SVG path in page space.
+priv struct OutlineTry {
+    priv pen_x: f32
+    priv pen_y: f32
+    priv unit: f32
+    priv baseline: f32
+    priv cmds: u64
+    priv d: str
+    priv error: str
+}
+
+priv fn OutlineTry.new(pen_x: f32, pen_y: f32, unit: f32, baseline: f32) -> OutlineTry {
+    OutlineTry {
+        pen_x,
+        pen_y,
+        unit,
+        baseline,
+        cmds: 0,
+        d: "",
+        error: "",
+    }
+}
+
+priv fn OutlineTry.page_x(sink: OutlineTry, font_x: f32) -> f32 {
+    (SVG_PAD + sink.pen_x + font_x * sink.unit) * SVG_SCALE
+}
+
+priv fn OutlineTry.page_y(sink: OutlineTry, font_y: f32) -> f32 {
+    (sink.baseline - (sink.pen_y + font_y * sink.unit)) * SVG_SCALE
+}
+
+priv fn OutlineTry.push_xy(mut sink: OutlineTry, font_x: f32, font_y: f32) {
+    let px = sink.page_x(font_x)
+    let py = sink.page_y(font_y)
+    std.text.push_f32(mut sink.d, px, 2)
+    sink.d.push(" ")
+    std.text.push_f32(mut sink.d, py, 2)
+    sink.d.push(" ")
+}
+
+impl text.font.OutlineSink for OutlineTry {
+    fn move_to(mut sink: OutlineTry, x: f32, y: f32) {
+        sink.cmds += 1
+        sink.d.push("M")
+        sink.push_xy(x, y)
+    }
+
+    fn line_to(mut sink: OutlineTry, x: f32, y: f32) {
+        sink.cmds += 1
+        sink.d.push("L")
+        sink.push_xy(x, y)
+    }
+
+    fn quad_to(mut sink: OutlineTry, cx: f32, cy: f32, x: f32, y: f32) {
+        sink.cmds += 1
+        sink.d.push("Q")
+        sink.push_xy(cx, cy)
+        sink.push_xy(x, y)
+    }
+
+    fn cubic_to(mut sink: OutlineTry, c1x: f32, c1y: f32, c2x: f32, c2y: f32, x: f32, y: f32) {
+        sink.cmds += 1
+        sink.d.push("C")
+        sink.push_xy(c1x, c1y)
+        sink.push_xy(c2x, c2y)
+        sink.push_xy(x, y)
+    }
+
+    fn close(mut sink: OutlineTry) {
+        sink.cmds += 1
+        sink.d.push("Z")
+    }
+}
+
+priv fn page_x(x: f32) -> f32 {
+    (SVG_PAD + x) * SVG_SCALE
+}
+
+priv fn page_y(baseline: f32, y: f32) -> f32 {
+    (baseline - y) * SVG_SCALE
+}
+
+priv fn push_page_pt(mut d: str, baseline: f32, x: f32, y: f32) {
+    std.text.push_f32(mut d, page_x(x), 2)
+    d.push(" ")
+    std.text.push_f32(mut d, page_y(baseline, y), 2)
+    d.push(" ")
+}
+
+/// Closed SVG path for an axis-aligned rectangle. `y` is the top edge in page space.
+priv fn push_rect(mut d: str, x: f32, y: f32, w: f32, h: f32) {
+    d.push("M")
+    std.text.push_f32(mut d, x, 2)
+    d.push(" ")
+    std.text.push_f32(mut d, y, 2)
+    d.push("H")
+    std.text.push_f32(mut d, x + w, 2)
+    d.push("V")
+    std.text.push_f32(mut d, y + h, 2)
+    d.push("H")
+    std.text.push_f32(mut d, x, 2)
+    d.push("Z")
+}
+
+priv fn cp_label(cp: u32) -> str {
+    if cp == 0x222B { return "int" }
+    if cp == 0x3D { return "=" }
+    if cp == 0x2212 { return "-" }
+    if cp == 0x210E { return "h" }
+    if cp == 0x1D465 { return "x" }
+    if cp == 0x1D451 { return "d" }
+    if cp >= 0x30 && cp <= 0x39 {
+        let s = ""
+        std.text.push_scalar(mut s, cp)
+        return s
+    }
+    let s = "U+"
+    std.text.push_hex_u64(mut s, cp.to_u64(), 4)
+    s
+}
+
+priv struct SvgParts {
+    priv rules: str
+    priv lines: str
+    priv outlines: str
+    priv boxes: str
+    priv labels: str
+    priv outline_cmds: u64
+    priv outline_error: str
+    priv outlined: u64
+    priv refused: u64
+}
+
+priv fn try_outline(
+    face: text.font.Face,
+    glyph_id: u16,
+    pen_x: f32,
+    pen_y: f32,
+    size: f32,
+    upem: f32,
+    baseline: f32,
+) -> OutlineTry {
+    let unit = if upem > 0.0 { size / upem } else { 0.0 }
+    let sink = OutlineTry.new(pen_x, pen_y, unit, baseline)
+    let scratch = text.font.Scratch.new()
+    let gid = text.font.GlyphId.from_u16(glyph_id)
+    match (try face.outline_into(gid, mut scratch, mut sink)) {
+        .Ok(_) => sink
+        .Err(e) => {
+            sink.error = outline_error_text(e)
+            sink
+        }
+    }
+}
+
+priv fn outline_error_text(e: text.font.Error) -> str {
+    let s = ""
+    s.push(std.text.show(e.kind))
+    s.push(" at ")
+    std.text.push_u64(mut s, e.at)
+    s.push(": ")
+    s.push(text.font.Error.message(e))
+    s
+}
+
+priv fn collect_svg(
+    box: math.tex.MathBox,
+    font: math.tex.MathFont,
+    face: text.font.Face,
+    baseline: f32,
+) -> SvgParts {
+    let upem = font.units_per_em.to_f32()
+    let parts = SvgParts {
+        rules: "",
+        lines: "",
+        outlines: "",
+        boxes: "",
+        labels: "",
+        outline_cmds: 0,
+        outline_error: "",
+        outlined: 0,
+        refused: 0,
+    }
+    let i: u64 = 0
+    while i < box.items.len() {
+        match box.items[i] {
+            .Rule { x, y, width, height } => {
+                let top = page_y(baseline, y + height)
+                push_rect(mut parts.rules, page_x(x), top, width * SVG_SCALE, height * SVG_SCALE)
+                parts.rules.push(" ")
+            }
+            .Line { x0, y0, x1, y1, thickness } => {
+                parts.lines.push("<path d=\"M")
+                push_page_pt(mut parts.lines, baseline, x0, y0)
+                parts.lines.push("L")
+                push_page_pt(mut parts.lines, baseline, x1, y1)
+                parts.lines.push("\" fill=\"none\" stroke=\"#111\" stroke-width=\"")
+                std.text.push_f32(mut parts.lines, thickness * SVG_SCALE, 2)
+                parts.lines.push("\" stroke-linecap=\"square\"/>")
+            }
+            .Glyph { x, y, size, codepoint, glyph_id } => {
+                let tried = try_outline(face, glyph_id, x, y, size, upem, baseline)
+                if tried.error.len() > 0 {
+                    parts.refused += 1
+                    if parts.outline_error.len() == 0 { parts.outline_error = tried.error.clone() }
+                } else if tried.cmds > 0 {
+                    parts.outlined += 1
+                    parts.outline_cmds += tried.cmds
+                    parts.outlines.push("<path d=\"")
+                    parts.outlines.push(tried.d)
+                    parts.outlines.push("\"/>")
+                }
+                if tried.cmds == 0 {
+                    let adv = font.advance_width(glyph_id) * size
+                    let pen = page_y(baseline, y)
+                    parts.boxes.push("M")
+                    std.text.push_f32(mut parts.boxes, page_x(x), 2)
+                    parts.boxes.push(" ")
+                    std.text.push_f32(mut parts.boxes, pen, 2)
+                    parts.boxes.push("H")
+                    std.text.push_f32(mut parts.boxes, page_x(x + adv), 2)
+                    parts.boxes.push("M")
+                    std.text.push_f32(mut parts.boxes, page_x(x), 2)
+                    parts.boxes.push(" ")
+                    std.text.push_f32(mut parts.boxes, pen - 8.0, 2)
+                    parts.boxes.push("V")
+                    std.text.push_f32(mut parts.boxes, pen + 8.0, 2)
+                    parts.boxes.push(" ")
+                }
+                parts.labels.push("<text x=\"")
+                std.text.push_f32(mut parts.labels, page_x(x), 2)
+                parts.labels.push("\" y=\"")
+                std.text.push_f32(mut parts.labels, page_y(baseline, y) - 10.0, 2)
+                parts.labels.push("\" font-family=\"Liberation Sans, Noto Sans, sans-serif\" font-size=\"12\" fill=\"#333\">")
+                parts.labels.push(cp_label(codepoint))
+                parts.labels.push("</text>")
+            }
+            .Text { x, y, size, byte_off, byte_len } => {
+                parts.labels.push("<text x=\"")
+                std.text.push_f32(mut parts.labels, page_x(x), 2)
+                parts.labels.push("\" y=\"")
+                std.text.push_f32(mut parts.labels, page_y(baseline, y), 2)
+                parts.labels.push("\" font-family=\"Liberation Sans, Noto Sans, sans-serif\" font-size=\"")
+                std.text.push_f32(mut parts.labels, size * SVG_SCALE * 0.5, 2)
+                parts.labels.push("\" fill=\"#111\">")
+                if box.text_at(byte_off, byte_len) is .Some(run) {
+                    parts.labels.push(xml_text(run))
+                }
+                parts.labels.push("</text>")
+            }
+        }
+        i += 1
+    }
+    parts
+}
+
+priv fn xml_text(raw: str) -> str {
+    let s = ""
+    let bytes: [u8] = raw
+    let i: u64 = 0
+    while i < bytes.len() {
+        let b = bytes[i]
+        if b == 0x26 || b == 0x3C || b == 0x3E {
+            std.text.push_byte(mut s, 0x26)
+            if b == 0x26 {
+                s.push("amp;")
+            } else if b == 0x3C {
+                s.push("lt;")
+            } else {
+                s.push("gt;")
+            }
+        } else if b >= 0x20 && b < 0x7F {
+            let one = ""
+            std.text.push_byte(mut one, b)
+            s.push(one)
+        } else {
+            s.push("&#")
+            std.text.push_u64(mut s, b.to_u64())
+            s.push(";")
+        }
+        i += 1
+    }
+    s
+}
+
+priv struct SvgBuilt {
+    priv svg: str
+    priv outline_error: str
+    priv outline_cmds: u64
+    priv outlined: u64
+    priv refused: u64
+}
+
+priv fn build_svg(box: math.tex.MathBox, font: math.tex.MathFont, face: text.font.Face) -> SvgBuilt {
+    let baseline = SVG_PAD + box.height
+    let page_w = (box.width + SVG_PAD * 2.0) * SVG_SCALE
+    let page_h = (box.height + box.depth + SVG_PAD * 2.0) * SVG_SCALE
+    let parts = collect_svg(box, font, face, baseline)
+    let svg = ""
+    svg.push("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
+    svg.push("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"")
+    std.text.push_f32(mut svg, page_w, 2)
+    svg.push("\" height=\"")
+    std.text.push_f32(mut svg, page_h, 2)
+    svg.push("\" viewBox=\"0 0 ")
+    std.text.push_f32(mut svg, page_w, 2)
+    svg.push(" ")
+    std.text.push_f32(mut svg, page_h, 2)
+    svg.push("\">\n")
+    svg.push("<desc>")
+    svg.push(xml_text(FORMULA))
+    svg.push(" laid out by math.tex. Y is flipped from y-up points to y-down SVG.</desc>\n")
+    svg.push("<!-- outlines: ")
+    if parts.outline_error.len() == 0 && parts.outlined > 0 {
+        svg.push("text.font produced glyph paths")
+    } else {
+        svg.push("text.font refused glyph outlines (")
+        svg.push(parts.outline_error.clone())
+        svg.push("). Red marks are pen origins and advances, not outlines")
+    }
+    svg.push(". Guides are annotations, not placed items. -->\n")
+    svg.push("<rect width=\"100%\" height=\"100%\" fill=\"#fff\"/>\n")
+    svg.push("<g id=\"guides\" fill=\"none\" stroke=\"#ddd\" stroke-width=\"1\">\n")
+    svg.push("<path d=\"M")
+    push_page_pt(mut svg, baseline, 0.0, 0.0)
+    svg.push("H")
+    std.text.push_f32(mut svg, page_x(box.width), 2)
+    svg.push("\"/>\n")
+    svg.push("<path d=\"M")
+    push_page_pt(mut svg, baseline, 0.0, box.axis)
+    svg.push("H")
+    std.text.push_f32(mut svg, page_x(box.width), 2)
+    svg.push("\"/>\n")
+    svg.push("</g>\n")
+    svg.push("<g id=\"rules\" fill=\"#111\">\n<path d=\"")
+    svg.push(parts.rules.clone())
+    svg.push("\"/>\n</g>\n")
+    svg.push("<g id=\"lines\">\n")
+    svg.push(parts.lines.clone())
+    svg.push("</g>\n")
+    svg.push("<g id=\"outlines\" fill=\"#111\">\n")
+    svg.push(parts.outlines.clone())
+    svg.push("</g>\n")
+    svg.push("<g id=\"advances\" fill=\"none\" stroke=\"#c45\" stroke-width=\"1.25\">\n<path d=\"")
+    svg.push(parts.boxes.clone())
+    svg.push("\"/>\n</g>\n")
+    svg.push("<g id=\"labels\">\n")
+    svg.push(parts.labels.clone())
+    svg.push("</g>\n")
+    svg.push("</svg>\n")
+    SvgBuilt {
+        svg,
+        outline_error: parts.outline_error.clone(),
+        outline_cmds: parts.outline_cmds,
+        outlined: parts.outlined,
+        refused: parts.refused,
+    }
+}

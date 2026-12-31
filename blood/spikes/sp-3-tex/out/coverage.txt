@@ -1,0 +1,402 @@
+commands 184 supported 85 parsed-but-not-the-command 0 rejected 99
+typeset with math.tex.typeset_font, LayoutOptions.display(16), Latin Modern Math
+manim_count is TEX_TO_SYMBOL_COUNT. glyph/rule/line/text counts are PlacedItems of the successful snippet.
+count compare is only meaningful when bare=1 (the snippet is the command alone).
+
+== by group ==
+spacing supported=8 parsed-not=0 rejected=2
+symbol supported=29 parsed-not=0 rejected=0
+operator supported=33 parsed-not=0 rejected=0
+delimiter supported=4 parsed-not=0 rejected=0
+accent supported=3 parsed-not=0 rejected=0
+radical supported=1 parsed-not=0 rejected=0
+text supported=1 parsed-not=0 rejected=3
+alphabet supported=1 parsed-not=0 rejected=12
+style supported=4 parsed-not=0 rejected=0
+mod supported=1 parsed-not=0 rejected=0
+text-mode-letter supported=0 parsed-not=0 rejected=11
+document supported=0 parsed-not=0 rejected=71
+
+== rows ==
+verdict	group	bare	cmd	manim_count	glyphs	rules	lines	texts	snippet	detail
+supported	spacing	0	\!	0	2	0	0	0	a\!b	Glyph Space Glyph Row wrapped-snippet
+supported	spacing	0	\,	0	2	0	0	0	a\,b	Glyph Space Glyph Row wrapped-snippet
+rejected	spacing	0	\-	0	0	0	0	0	a\-b	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 1 }
+rejected	spacing	0	\/	0	0	0	0	0	a\/b	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 1 }
+supported	spacing	0	\:	0	2	0	0	0	a\:b	Glyph Space Glyph Row wrapped-snippet
+supported	spacing	0	\;	0	2	0	0	0	a\;b	Glyph Space Glyph Row wrapped-snippet
+supported	spacing	0	\>	0	2	0	0	0	a\>b	Glyph Space Glyph Row wrapped-snippet
+rejected	text-mode-letter	0	\aa	0	0	0	0	0	\aa{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	text-mode-letter	0	\AA	0	0	0	0	0	\AA{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	text-mode-letter	0	\ae	0	0	0	0	0	\ae{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	text-mode-letter	0	\AE	0	0	0	0	0	\AE{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\arccos	6	6	0	0	0	\arccos	Glyph Glyph Glyph Glyph Glyph Glyph Group
+supported	operator	1	\arcsin	6	6	0	0	0	\arcsin	Glyph Glyph Glyph Glyph Glyph Glyph Group
+supported	operator	1	\arctan	6	6	0	0	0	\arctan	Glyph Glyph Glyph Glyph Glyph Glyph Group
+supported	operator	1	\arg	3	3	0	0	0	\arg	Glyph Glyph Glyph Group
+rejected	document	0	\author	0	0	0	0	0	\author{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	alphabet	0	\bf	0	0	0	0	0	\bf{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\bibliography	0	0	0	0	0	\bibliography{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\bibliographystyle	0	0	0	0	0	\bibliographystyle{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	delimiter	0	\big	0	1	0	0	0	\big(	SizedDelimiter wrapped-snippet
+supported	delimiter	0	\Big	0	1	0	0	0	\Big(	SizedDelimiter wrapped-snippet
+supported	symbol	1	\bigodot	4	1	0	0	0	\bigodot	Glyph
+supported	symbol	1	\bigoplus	5	1	0	0	0	\bigoplus	Glyph
+rejected	document	0	\bigskip	0	0	0	0	0	\bigskip{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\bmod	3	3	0	0	0	\bmod	Glyph Glyph Glyph Group
+rejected	alphabet	0	\boldmath	0	0	0	0	0	\boldmath{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\bottomfraction	2	0	0	0	0	\bottomfraction{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\bowtie	2	1	0	0	0	\bowtie	Glyph
+rejected	alphabet	0	\cal	0	0	0	0	0	\cal{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\cdots	3	1	0	0	0	\cdots	Glyph
+rejected	document	0	\centering	0	0	0	0	0	\centering{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\cite	2	0	0	0	0	\cite{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\circ	1	1	0	0	0	\circ	Glyph
+supported	symbol	1	\cong	2	1	0	0	0	\cong	Glyph
+rejected	document	0	\contentsline	0	0	0	0	0	\contentsline{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\cos	3	3	0	0	0	\cos	Glyph Glyph Glyph Group
+supported	operator	1	\cosh	4	4	0	0	0	\cosh	Glyph Glyph Glyph Glyph Group
+supported	operator	1	\cot	3	3	0	0	0	\cot	Glyph Glyph Glyph Group
+supported	operator	1	\coth	4	4	0	0	0	\coth	Glyph Glyph Glyph Glyph Group
+supported	operator	1	\csc	3	3	0	0	0	\csc	Glyph Glyph Glyph Group
+rejected	document	0	\date	0	0	0	0	0	\date{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\dblfloatpagefraction	2	0	0	0	0	\dblfloatpagefraction{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\dbltopfraction	2	0	0	0	0	\dbltopfraction{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\ddots	3	1	0	0	0	\ddots	Glyph
+supported	operator	1	\deg	3	3	0	0	0	\deg	Glyph Glyph Glyph Group
+supported	operator	1	\det	3	3	0	0	0	\det	Glyph Glyph Glyph Group
+supported	operator	1	\dim	3	3	0	0	0	\dim	Glyph Glyph Glyph Group
+supported	style	0	\displaystyle	0	1	0	0	0	\displaystyle x	SetStyle Glyph Row wrapped-snippet
+supported	symbol	1	\div	2	1	0	0	0	\div	Glyph
+supported	symbol	1	\doteq	2	1	0	0	0	\doteq	Glyph
+rejected	document	0	\dotfill	0	0	0	0	0	\dotfill{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\dots	3	1	0	0	0	\dots	Glyph
+rejected	text	0	\emph	0	0	0	0	0	\emph{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\exp	3	3	0	0	0	\exp	Glyph Glyph Glyph Group
+rejected	document	0	\fbox	4	0	0	0	0	\fbox{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\floatpagefraction	2	0	0	0	0	\floatpagefraction{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\flushbottom	0	0	0	0	0	\flushbottom{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\footnotesize	0	0	0	0	0	\footnotesize{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\footnotetext	0	0	0	0	0	\footnotetext{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\frame	2	0	0	0	0	\frame{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\framebox	4	0	0	0	0	\framebox{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\fussy	0	0	0	0	0	\fussy{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\gcd	3	3	0	0	0	\gcd	Glyph Glyph Glyph Group
+rejected	document	0	\ghost	0	0	0	0	0	\ghost{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\glossary	0	0	0	0	0	\glossary{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\hfill	0	0	0	0	0	\hfill{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\hom	3	3	0	0	0	\hom	Glyph Glyph Glyph Group
+supported	symbol	1	\hookleftarrow	2	1	0	0	0	\hookleftarrow	Glyph
+supported	symbol	1	\hookrightarrow	2	1	0	0	0	\hookrightarrow	Glyph
+rejected	document	0	\hrulefill	0	0	0	0	0	\hrulefill{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\huge	0	0	0	0	0	\huge{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\Huge	0	0	0	0	0	\Huge{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\hyphenation	0	0	0	0	0	\hyphenation{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\iff	2	1	0	0	0	\iff	Glyph
+supported	symbol	1	\Im	2	1	0	0	0	\Im	Glyph
+rejected	document	0	\index	0	0	0	0	0	\index{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\inf	3	3	0	0	0	\inf	Glyph Glyph Glyph Group
+rejected	alphabet	0	\it	0	0	0	0	0	\it{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\ker	3	3	0	0	0	\ker	Glyph Glyph Glyph Group
+rejected	text-mode-letter	0	\l	0	0	0	0	0	\l{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	text-mode-letter	0	\L	0	0	0	0	0	\L{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\label	0	0	0	0	0	\label{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\large	0	0	0	0	0	\large{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\Large	0	0	0	0	0	\Large{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\LARGE	0	0	0	0	0	\LARGE{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\ldots	3	1	0	0	0	\ldots	Glyph
+rejected	document	0	\lefteqn	0	0	0	0	0	\lefteqn{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	delimiter	0	\left	0	3	0	0	0	\left(x\right)	Glyph Delimited wrapped-snippet
+supported	operator	1	\lg	2	2	0	0	0	\lg	Glyph Glyph Group
+supported	operator	1	\lim	3	3	0	0	0	\lim	Glyph Glyph Glyph Group
+supported	operator	1	\liminf	6	7	0	0	0	\liminf	Glyph Glyph Glyph Glyph Glyph Glyph Glyph Group
+supported	operator	1	\limsup	6	7	0	0	0	\limsup	Glyph Glyph Glyph Glyph Glyph Glyph Glyph Group
+rejected	document	0	\linebreak	0	0	0	0	0	\linebreak{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\ln	2	2	0	0	0	\ln	Glyph Glyph Group
+supported	operator	1	\log	3	3	0	0	0	\log	Glyph Glyph Glyph Group
+supported	symbol	1	\longleftarrow	2	1	0	0	0	\longleftarrow	Glyph
+supported	symbol	1	\Longleftarrow	2	1	0	0	0	\Longleftarrow	Glyph
+supported	symbol	1	\longleftrightarrow	2	1	0	0	0	\longleftrightarrow	Glyph
+supported	symbol	1	\Longleftrightarrow	2	1	0	0	0	\Longleftrightarrow	Glyph
+supported	symbol	1	\longmapsto	3	1	0	0	0	\longmapsto	Glyph
+supported	symbol	1	\longrightarrow	2	1	0	0	0	\longrightarrow	Glyph
+supported	symbol	1	\Longrightarrow	2	1	0	0	0	\Longrightarrow	Glyph
+rejected	document	0	\makebox	0	0	0	0	0	\makebox{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\mapsto	2	1	0	0	0	\mapsto	Glyph
+rejected	document	0	\markright	0	0	0	0	0	\markright{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	alphabet	0	\mathds	0	0	0	0	0	\mathds{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	alphabet	0	\mathcal	0	1	0	0	0	\mathcal{A}	Glyph wrapped-snippet
+supported	operator	1	\max	3	3	0	0	0	\max	Glyph Glyph Glyph Group
+rejected	text	0	\mbox	0	0	0	0	0	\mbox{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\medskip	0	0	0	0	0	\medskip{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\min	3	3	0	0	0	\min	Glyph Glyph Glyph Group
+rejected	alphabet	0	\mit	0	0	0	0	0	\mit{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\models	2	1	0	0	0	\models	Glyph
+supported	symbol	1	\ne	2	1	0	0	0	\ne	Glyph
+supported	symbol	1	\neq	2	1	0	0	0	\neq	Glyph
+rejected	document	0	\newline	0	0	0	0	0	\newline{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\noindent	0	0	0	0	0	\noindent{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\nolinebreak	0	0	0	0	0	\nolinebreak{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\nonumber	0	0	0	0	0	\nonumber{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\nopagebreak	0	0	0	0	0	\nopagebreak{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\normalmarginpar	0	0	0	0	0	\normalmarginpar{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\normalsize	0	0	0	0	0	\normalsize{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\notin	2	1	0	0	0	\notin	Glyph
+rejected	text-mode-letter	0	\o	0	0	0	0	0	\o{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	text-mode-letter	0	\O	0	0	0	0	0	\O{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\obeycr	0	0	0	0	0	\obeycr{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	text-mode-letter	0	\oe	0	0	0	0	0	\oe{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	text-mode-letter	0	\OE	0	0	0	0	0	\OE{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	accent	0	\overbrace	4	2	0	0	0	\overbrace{x}	Glyph Accent wrapped-snippet
+rejected	document	0	\pagebreak	0	0	0	0	0	\pagebreak{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\pagenumbering	0	0	0	0	0	\pagenumbering{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\pageref	2	0	0	0	0	\pageref{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	mod	0	\pmod	5	6	0	0	0	\pmod{x}	Glyph StyleSpace Glyph Glyph Glyph Glyph Group Space Glyph Group wrapped-snippet
+supported	operator	1	\Pr	2	2	0	0	0	\Pr	Glyph Glyph Group
+rejected	document	0	\protect	0	0	0	0	0	\protect{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	spacing	1	\qquad	0	0	0	0	0	\qquad	Space
+supported	spacing	1	\quad	0	0	0	0	0	\quad	Space
+rejected	document	0	\raggedbottom	0	0	0	0	0	\raggedbottom{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\raggedleft	0	0	0	0	0	\raggedleft{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\raggedright	0	0	0	0	0	\raggedright{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\Re	2	1	0	0	0	\Re	Glyph
+rejected	document	0	\ref	2	0	0	0	0	\ref{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\restorecr	0	0	0	0	0	\restorecr{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\reversemarginpar	0	0	0	0	0	\reversemarginpar{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	delimiter	0	\right	0	3	0	0	0	\left(x\right)	Glyph Delimited wrapped-snippet
+rejected	alphabet	0	\rm	0	0	0	0	0	\rm{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	alphabet	0	\sc	0	0	0	0	0	\sc{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	style	0	\scriptscriptstyle	0	1	0	0	0	\scriptscriptstyle x	SetStyle Glyph Row wrapped-snippet
+rejected	document	0	\scriptsize	0	0	0	0	0	\scriptsize{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	style	0	\scriptstyle	0	1	0	0	0	\scriptstyle x	SetStyle Glyph Row wrapped-snippet
+supported	operator	1	\sec	3	3	0	0	0	\sec	Glyph Glyph Glyph Group
+rejected	alphabet	0	\sf	0	0	0	0	0	\sf{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\shortstack	0	0	0	0	0	\shortstack{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\sin	3	3	0	0	0	\sin	Glyph Glyph Glyph Group
+supported	operator	1	\sinh	4	4	0	0	0	\sinh	Glyph Glyph Glyph Glyph Group
+rejected	alphabet	0	\sl	0	0	0	0	0	\sl{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\sloppy	0	0	0	0	0	\sloppy{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\small	0	0	0	0	0	\small{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\Small	0	0	0	0	0	\Small{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\smallskip	0	0	0	0	0	\smallskip{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	radical	0	\sqrt	2	2	1	0	0	\sqrt{x}	Glyph Sqrt wrapped-snippet
+rejected	text-mode-letter	0	\ss	0	0	0	0	0	\ss{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	operator	1	\sup	3	3	0	0	0	\sup	Glyph Glyph Glyph Group
+supported	operator	1	\tan	3	3	0	0	0	\tan	Glyph Glyph Glyph Group
+supported	operator	1	\tanh	4	4	0	0	0	\tanh	Glyph Glyph Glyph Glyph Group
+supported	text	0	\text	0	0	0	0	1	\text{x}	TextRun wrapped-snippet
+rejected	text	0	\textbf	0	0	0	0	0	\textbf{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\textfraction	2	0	0	0	0	\textfraction{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	style	0	\textstyle	0	1	0	0	0	\textstyle x	SetStyle Glyph Row wrapped-snippet
+rejected	document	0	\thicklines	0	0	0	0	0	\thicklines{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\thinlines	0	0	0	0	0	\thinlines{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	spacing	1	\thinspace	0	0	0	0	0	\thinspace	Space
+rejected	document	0	\tiny	0	0	0	0	0	\tiny{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\title	0	0	0	0	0	\title{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\today	15	0	0	0	0	\today{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\topfraction	2	0	0	0	0	\topfraction{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	alphabet	0	\tt	0	0	0	0	0	\tt{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	document	0	\typeout	0	0	0	0	0	\typeout{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+rejected	alphabet	0	\unboldmath	0	0	0	0	0	\unboldmath{A}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	accent	0	\underbrace	6	2	0	0	0	\underbrace{x}	Glyph Accent wrapped-snippet
+supported	accent	0	\underline	0	1	1	0	0	\underline{x}	Glyph Accent wrapped-snippet
+rejected	document	0	\value	0	0	0	0	0	\value{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+supported	symbol	1	\vdots	3	1	0	0	0	\vdots	Glyph
+rejected	document	0	\vline	0	0	0	0	0	\vline{x}	ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+
+== rejected ==
+\- snippet=a\-b ParseError { kind: ParseErrorKind.UnknownCommand, offset: 1 }
+\/ snippet=a\/b ParseError { kind: ParseErrorKind.UnknownCommand, offset: 1 }
+\aa snippet=\aa{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\AA snippet=\AA{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\ae snippet=\ae{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\AE snippet=\AE{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\author snippet=\author{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\bf snippet=\bf{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\bibliography snippet=\bibliography{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\bibliographystyle snippet=\bibliographystyle{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\bigskip snippet=\bigskip{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\boldmath snippet=\boldmath{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\bottomfraction snippet=\bottomfraction{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\cal snippet=\cal{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\centering snippet=\centering{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\cite snippet=\cite{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\contentsline snippet=\contentsline{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\date snippet=\date{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\dblfloatpagefraction snippet=\dblfloatpagefraction{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\dbltopfraction snippet=\dbltopfraction{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\dotfill snippet=\dotfill{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\emph snippet=\emph{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\fbox snippet=\fbox{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\floatpagefraction snippet=\floatpagefraction{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\flushbottom snippet=\flushbottom{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\footnotesize snippet=\footnotesize{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\footnotetext snippet=\footnotetext{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\frame snippet=\frame{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\framebox snippet=\framebox{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\fussy snippet=\fussy{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\ghost snippet=\ghost{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\glossary snippet=\glossary{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\hfill snippet=\hfill{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\hrulefill snippet=\hrulefill{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\huge snippet=\huge{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\Huge snippet=\Huge{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\hyphenation snippet=\hyphenation{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\index snippet=\index{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\it snippet=\it{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\l snippet=\l{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\L snippet=\L{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\label snippet=\label{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\large snippet=\large{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\Large snippet=\Large{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\LARGE snippet=\LARGE{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\lefteqn snippet=\lefteqn{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\linebreak snippet=\linebreak{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\makebox snippet=\makebox{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\markright snippet=\markright{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\mathds snippet=\mathds{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\mbox snippet=\mbox{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\medskip snippet=\medskip{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\mit snippet=\mit{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\newline snippet=\newline{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\noindent snippet=\noindent{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\nolinebreak snippet=\nolinebreak{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\nonumber snippet=\nonumber{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\nopagebreak snippet=\nopagebreak{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\normalmarginpar snippet=\normalmarginpar{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\normalsize snippet=\normalsize{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\o snippet=\o{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\O snippet=\O{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\obeycr snippet=\obeycr{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\oe snippet=\oe{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\OE snippet=\OE{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\pagebreak snippet=\pagebreak{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\pagenumbering snippet=\pagenumbering{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\pageref snippet=\pageref{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\protect snippet=\protect{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\raggedbottom snippet=\raggedbottom{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\raggedleft snippet=\raggedleft{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\raggedright snippet=\raggedright{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\ref snippet=\ref{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\restorecr snippet=\restorecr{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\reversemarginpar snippet=\reversemarginpar{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\rm snippet=\rm{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\sc snippet=\sc{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\scriptsize snippet=\scriptsize{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\sf snippet=\sf{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\shortstack snippet=\shortstack{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\sl snippet=\sl{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\sloppy snippet=\sloppy{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\small snippet=\small{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\Small snippet=\Small{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\smallskip snippet=\smallskip{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\ss snippet=\ss{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\textbf snippet=\textbf{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\textfraction snippet=\textfraction{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\thicklines snippet=\thicklines{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\thinlines snippet=\thinlines{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\tiny snippet=\tiny{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\title snippet=\title{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\today snippet=\today{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\topfraction snippet=\topfraction{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\tt snippet=\tt{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\typeout snippet=\typeout{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\unboldmath snippet=\unboldmath{A} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\value snippet=\value{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+\vline snippet=\vline{x} ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+
+== parsed-but-not-the-command ==
+(none)
+
+== bare count mismatches (supported symbols and operators) ==
+\bigodot manim=4 placed_glyphs=1
+\bigoplus manim=5 placed_glyphs=1
+\bowtie manim=2 placed_glyphs=1
+\cdots manim=3 placed_glyphs=1
+\cong manim=2 placed_glyphs=1
+\ddots manim=3 placed_glyphs=1
+\div manim=2 placed_glyphs=1
+\doteq manim=2 placed_glyphs=1
+\dots manim=3 placed_glyphs=1
+\hookleftarrow manim=2 placed_glyphs=1
+\hookrightarrow manim=2 placed_glyphs=1
+\iff manim=2 placed_glyphs=1
+\Im manim=2 placed_glyphs=1
+\ldots manim=3 placed_glyphs=1
+\liminf manim=6 placed_glyphs=7
+\limsup manim=6 placed_glyphs=7
+\longleftarrow manim=2 placed_glyphs=1
+\Longleftarrow manim=2 placed_glyphs=1
+\longleftrightarrow manim=2 placed_glyphs=1
+\Longleftrightarrow manim=2 placed_glyphs=1
+\longmapsto manim=3 placed_glyphs=1
+\longrightarrow manim=2 placed_glyphs=1
+\Longrightarrow manim=2 placed_glyphs=1
+\mapsto manim=2 placed_glyphs=1
+\models manim=2 placed_glyphs=1
+\ne manim=2 placed_glyphs=1
+\neq manim=2 placed_glyphs=1
+\notin manim=2 placed_glyphs=1
+\Re manim=2 placed_glyphs=1
+\vdots manim=3 placed_glyphs=1
+
+== extras (not in TEX_TO_SYMBOL_COUNT) ==
+snippet \int
+  parse Glyph
+  items glyphs=1 rules=0 lines=0 texts=0
+snippet \int_0^1
+  parse Glyph Glyph Glyph Scripts
+  items glyphs=3 rules=0 lines=0 texts=0
+snippet \frac{1}{3}
+  parse Glyph Glyph Frac
+  items glyphs=2 rules=1 lines=0 texts=0
+snippet x^2
+  parse Glyph Glyph Scripts
+  items glyphs=2 rules=0 lines=0 texts=0
+snippet x_0
+  parse Glyph Glyph Scripts
+  items glyphs=2 rules=0 lines=0 texts=0
+snippet \left(x\right)
+  parse Glyph Delimited
+  items glyphs=3 rules=0 lines=0 texts=0
+snippet \begin{matrix}a&b\\c&d\end{matrix}
+  parse Glyph Glyph Glyph Glyph Matrix
+  items glyphs=4 rules=0 lines=0 texts=0
+snippet \begin{pmatrix}a&b\\c&d\end{pmatrix}
+  parse Glyph Glyph Glyph Glyph Matrix
+  items glyphs=6 rules=0 lines=0 texts=0
+snippet \begin{bmatrix}1&0\\0&1\end{bmatrix}
+  parse Glyph Glyph Glyph Glyph Matrix
+  items glyphs=6 rules=0 lines=0 texts=0
+snippet \begin{align*}x&=y\end{align*}
+  parse Glyph Glyph Glyph Row Matrix
+  items glyphs=3 rules=0 lines=0 texts=0
+snippet \color{red}x
+  parse SetColor Glyph Row
+  items glyphs=1 rules=0 lines=0 texts=0
+snippet \textcolor{blue}{x}
+  parse Glyph Color
+  items glyphs=1 rules=0 lines=0 texts=0
+snippet \textbf{hi}
+  parse ParseError { kind: ParseErrorKind.UnknownCommand, offset: 0 }
+snippet \text{hi}
+  parse TextRun
+  items glyphs=0 rules=0 lines=0 texts=1
+snippet \mathrm{dx}
+  parse Glyph Glyph Row Group
+  items glyphs=2 rules=0 lines=0 texts=0
+snippet \mathbf{x}
+  parse Glyph
+  items glyphs=1 rules=0 lines=0 texts=0
+snippet \hat{a}
+  parse Glyph Accent
+  items glyphs=2 rules=0 lines=0 texts=0
+snippet \sqrt{x}
+  parse Glyph Sqrt
+  items glyphs=2 rules=1 lines=0 texts=0
+snippet \sqrt[3]{x}
+  parse Glyph Glyph Sqrt
+  items glyphs=3 rules=1 lines=0 texts=0
+snippet \boxed{x}
+  parse Glyph Boxed
+  items glyphs=1 rules=4 lines=0 texts=0

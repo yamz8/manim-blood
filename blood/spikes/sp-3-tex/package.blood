@@ -1,0 +1,5 @@
+Package {
+    name: "sp3"
+    version: "0.1.0"
+    deps: [Dep { name: "math.tex", source: .Blood }, Dep { name: "text.font", source: .Blood }]
+}
