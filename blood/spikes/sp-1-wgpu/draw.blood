@@ -1,0 +1,199 @@
+namespace sp1.draw
+
+pub struct Report {
+    pub uniform_align: u32
+    pub storage_align: u32
+    pub png: str
+    pub corner: str
+    pub center: str
+    pub ring: str
+}
+
+fn rooted(root: str, rel: str) -> str {
+    if root == "." { rel } else { std.path.join(root, rel) }
+}
+
+pub fn find_root() -> Result<str, str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    if std.sys.Fs.exists("shaders/fill.wgsl")? { return .Ok(".") }
+    if std.sys.Fs.exists("blood/spikes/sp-1-wgpu/shaders/fill.wgsl")? {
+        return .Ok("blood/spikes/sp-1-wgpu")
+    }
+    .Err("shaders/fill.wgsl not found; run from the spike directory or the repo root")
+}
+
+fn face(compare: u32, fail: u32, depth_fail: u32, pass: u32) -> sp1.wgpu.Face {
+    sp1.wgpu.Face { compare: compare, fail: fail, depth_fail: depth_fail, pass: pass }
+}
+
+fn keep_face(compare: u32) -> sp1.wgpu.Face {
+    face(compare, sp1.wgpu.STENCIL_KEEP, sp1.wgpu.STENCIL_KEEP, sp1.wgpu.STENCIL_KEEP)
+}
+
+fn chan(px: [u8], i: u64) -> u8 { px[i] }
+
+fn pixel(px: [u8], x: u64, y: u64) -> str {
+    let i = (y * sp1.pack.WIDTH.to_u64() + x) * 4
+    "${chan(px, i)},${chan(px, i + 1)},${chan(px, i + 2)},${chan(px, i + 3)}"
+}
+
+fn diff(a: u8, b: u8) -> u64 {
+    let x = a.to_u64()
+    let y = b.to_u64()
+    if x > y { x - y } else { y - x }
+}
+
+fn dist(px: [u8], i: u64, r: u8, g: u8, b: u8) -> u64 {
+    diff(px[i], r) + diff(px[i + 1], g) + diff(px[i + 2], b)
+}
+
+fn near(px: [u8], x: u64, y: u64, r: u8, g: u8, b: u8, tol: u64) -> bool {
+    let i = (y * sp1.pack.WIDTH.to_u64() + x) * 4
+    dist(px, i, r, g, b) <= tol
+}
+
+fn ring_hit(px: [u8]) -> bool {
+    let y = 128
+    for dx in 60..76 {
+        let x = 128 + dx
+        let i = (y * sp1.pack.WIDTH.to_u64() + x) * 4
+        let stroke = dist(px, i, sp1.pack.STROKE_R, sp1.pack.STROKE_G, sp1.pack.STROKE_B)
+        let fill = dist(px, i, sp1.pack.FILL_R, sp1.pack.FILL_G, sp1.pack.FILL_B)
+        let bg = dist(px, i, sp1.pack.BG_R, sp1.pack.BG_G, sp1.pack.BG_B)
+        if stroke < fill && stroke < bg && stroke < 80 { return true }
+    }
+    false
+}
+
+fn save_png(path: str, move px: Vec<u8>) -> Result<(), str> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let img = image.Image { w: sp1.pack.WIDTH, h: sp1.pack.HEIGHT, pixels: px }
+    let png = image.png_encode(img) catch {
+        image.Error.Malformed => return .Err("png encode rejected the frame")
+        image.Error.Unsupported => return .Err("png encode unsupported")
+        image.Error.PixelLimit { w, h } => return .Err("png pixel limit $w x $h")
+    }
+    std.sys.Fs.write(path, png)?
+    .Ok(())
+}
+
+pub fn render(root: str) -> Result<Report, str> needs { sp1.wgpu.Wgpu, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let mismatch = sp1.wgpu.layout_mismatches()
+    if mismatch.len() > 0 { return .Err(mismatch) }
+    let inserts = sp1.shader.load_inserts(root)?
+    let fill_src = sp1.shader.load_shader(root, "fill.wgsl")?
+    let stroke_src = sp1.shader.load_shader(root, "stroke.wgsl")?
+    if !fill_src.contains("#INSERT mobject_uniforms.wgsl") {
+        return .Err("fill.wgsl was edited; the spike copy must stay byte-identical")
+    }
+    let border_src = match sp1.shader.border_source(stroke_src) {
+        .Ok(text) => text
+        .Err(e) => return .Err(e)
+    }
+    let fill = match sp1.shader.assemble(fill_src, inserts) {
+        .Ok(text) => text
+        .Err(e) => return .Err(e)
+    }
+    let stroke = match sp1.shader.assemble(stroke_src, inserts) {
+        .Ok(text) => text
+        .Err(e) => return .Err(e)
+    }
+    let border = match sp1.shader.assemble(border_src, inserts) {
+        .Ok(text) => text
+        .Err(e) => return .Err(e)
+    }
+    if !fill.contains("const DATA_STRIDE: u32 = 10u;") { return .Err("fill shader missing data layout") }
+    if !fill.contains("fill_rgba: vec4f,") { return .Err("fill shader missing uniforms") }
+    if !border.contains("const IS_FILL_BORDER: bool = true;") { return .Err("border shader was not flipped") }
+    sp1.shader.write_generated(root, fill, stroke, border)?
+    let session = sp1.wgpu.open()?
+    sp1.wgpu.flush(session)
+    let opened = sp1.wgpu.take_text()
+    if opened.len() > 0 { return .Err(opened) }
+    let records = sp1.pack.records()
+    let mob = sp1.pack.uniforms()
+    let frame = sp1.pack.frame()
+    let record_buf = sp1.wgpu.buffer(session.device, sp1.wgpu.USAGE_STORAGE | sp1.wgpu.USAGE_COPY_DST, records.len())?
+    let mob_buf = sp1.wgpu.buffer(session.device, sp1.wgpu.USAGE_UNIFORM | sp1.wgpu.USAGE_COPY_DST, mob.len())?
+    let frame_buf = sp1.wgpu.buffer(session.device, sp1.wgpu.USAGE_UNIFORM | sp1.wgpu.USAGE_COPY_DST, frame.len())?
+    sp1.wgpu.upload(session.queue, record_buf, records.view_of())
+    sp1.wgpu.upload(session.queue, mob_buf, mob.view_of())
+    sp1.wgpu.upload(session.queue, frame_buf, frame.view_of())
+    let color = sp1.wgpu.texture(session.device, sp1.wgpu.FORMAT_RGBA8, sp1.wgpu.TEX_RENDER | sp1.wgpu.TEX_COPY_SRC, sp1.pack.WIDTH, sp1.pack.HEIGHT)?
+    let depth = sp1.wgpu.texture(session.device, sp1.wgpu.FORMAT_DEPTH, sp1.wgpu.TEX_RENDER, sp1.pack.WIDTH, sp1.pack.HEIGHT)?
+    let color_view = sp1.wgpu.view(color, sp1.wgpu.FORMAT_RGBA8)?
+    let depth_view = sp1.wgpu.view(depth, sp1.wgpu.FORMAT_DEPTH)?
+    let groups = sp1.wgpu.groups(session.device, frame_buf, frame.len(), mob_buf, mob.len(), record_buf, records.len())?
+    let fill_mod = sp1.wgpu.shader_module(session.device, fill)?
+    let stroke_mod = sp1.wgpu.shader_module(session.device, stroke)?
+    let border_mod = sp1.wgpu.shader_module(session.device, border)?
+    sp1.wgpu.flush(session)
+    let compiled = sp1.wgpu.take_text()
+    if compiled.len() > 0 { return .Err(compiled) }
+    let winding = sp1.wgpu.pipeline(session.device, groups.layout, fill_mod, sp1.wgpu.Pipe {
+        write_mask: sp1.wgpu.WRITE_NONE
+        depth_write: sp1.wgpu.OPTIONAL_FALSE
+        depth_compare: sp1.wgpu.COMPARE_ALWAYS
+        front: face(sp1.wgpu.COMPARE_ALWAYS, sp1.wgpu.STENCIL_KEEP, sp1.wgpu.STENCIL_INC_WRAP, sp1.wgpu.STENCIL_INC_WRAP)
+        back: face(sp1.wgpu.COMPARE_ALWAYS, sp1.wgpu.STENCIL_KEEP, sp1.wgpu.STENCIL_DEC_WRAP, sp1.wgpu.STENCIL_DEC_WRAP)
+    })?
+    let border_pipe = sp1.wgpu.pipeline(session.device, groups.layout, border_mod, sp1.wgpu.Pipe {
+        write_mask: sp1.wgpu.WRITE_ALL
+        depth_write: sp1.wgpu.OPTIONAL_TRUE
+        depth_compare: sp1.wgpu.COMPARE_ALWAYS
+        front: keep_face(sp1.wgpu.COMPARE_EQUAL)
+        back: keep_face(sp1.wgpu.COMPARE_EQUAL)
+    })?
+    let cover = sp1.wgpu.pipeline(session.device, groups.layout, fill_mod, sp1.wgpu.Pipe {
+        write_mask: sp1.wgpu.WRITE_ALL
+        depth_write: sp1.wgpu.OPTIONAL_TRUE
+        depth_compare: sp1.wgpu.COMPARE_ALWAYS
+        front: face(sp1.wgpu.COMPARE_NOT_EQUAL, sp1.wgpu.STENCIL_KEEP, sp1.wgpu.STENCIL_ZERO, sp1.wgpu.STENCIL_ZERO)
+        back: face(sp1.wgpu.COMPARE_NOT_EQUAL, sp1.wgpu.STENCIL_KEEP, sp1.wgpu.STENCIL_ZERO, sp1.wgpu.STENCIL_ZERO)
+    })?
+    let stroke_pipe = sp1.wgpu.pipeline(session.device, groups.layout, stroke_mod, sp1.wgpu.Pipe {
+        write_mask: sp1.wgpu.WRITE_ALL
+        depth_write: sp1.wgpu.OPTIONAL_TRUE
+        depth_compare: sp1.wgpu.COMPARE_ALWAYS
+        front: keep_face(sp1.wgpu.COMPARE_ALWAYS)
+        back: keep_face(sp1.wgpu.COMPARE_ALWAYS)
+    })?
+    sp1.wgpu.flush(session)
+    let piped = sp1.wgpu.take_text()
+    if piped.len() > 0 { return .Err(piped) }
+    let enc = sp1.wgpu.encoder(session.device)?
+    let pass = sp1.wgpu.begin(enc, color_view, depth_view, 51.0 / 255.0, 51.0 / 255.0, 51.0 / 255.0)?
+    sp1.wgpu.prepare_pass(pass, 256.0, 256.0)
+    sp1.wgpu.bind(pass, 0, groups.frame, false)
+    sp1.wgpu.bind(pass, 1, groups.mob, true)
+    sp1.wgpu.bind(pass, 2, groups.data, true)
+    sp1.wgpu.draw_pass(pass, winding, sp1.pack.FILL_VERTS)
+    sp1.wgpu.draw_pass(pass, border_pipe, sp1.pack.BORDER_VERTS)
+    sp1.wgpu.draw_pass(pass, cover, sp1.pack.FILL_VERTS)
+    sp1.wgpu.draw_pass(pass, stroke_pipe, sp1.pack.STROKE_VERTS)
+    sp1.wgpu.end(pass)
+    let pixels = sp1.wgpu.readback(session.instance, session.device, session.queue, enc, color, sp1.pack.WIDTH, sp1.pack.HEIGHT)?
+    sp1.wgpu.flush(session)
+    let drawn = sp1.wgpu.take_text()
+    let png = rooted(root, "circle.png")
+    let uniform_align = session.uniform_align
+    let storage_align = session.storage_align
+    let corner = pixel(pixels.view_of(), 4, 4)
+    let center = pixel(pixels.view_of(), 128, 128)
+    let ring = pixel(pixels.view_of(), 195, 128)
+    let corner_ok = near(pixels.view_of(), 4, 4, sp1.pack.BG_R, sp1.pack.BG_G, sp1.pack.BG_B, 6)
+    let center_ok = near(pixels.view_of(), 128, 128, sp1.pack.FILL_R, sp1.pack.FILL_G, sp1.pack.FILL_B, 8)
+    let ring_ok = ring_hit(pixels.view_of())
+    save_png(png, move pixels)?
+    sp1.wgpu.close(session)
+    if drawn.len() > 0 { return .Err(drawn) }
+    if !corner_ok { return .Err("corner is $corner, expected background 51,51,51") }
+    if !center_ok { return .Err("center is $center, expected fill 32,110,214") }
+    if !ring_ok { return .Err("no stroke-colored pixel on the ring; sample at (195,128) is $ring") }
+    .Ok(Report {
+        uniform_align: uniform_align
+        storage_align: storage_align
+        png: png
+        corner: corner
+        center: center
+        ring: ring
+    })
+}

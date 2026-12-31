@@ -1,0 +1,27 @@
+namespace sp1
+
+pub fn main() -> u8 fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host, sp1.wgpu.Wgpu } {
+        match sp1.draw.find_root()? {
+            .Err(e) => {
+                std.sys.Stdio.eprintln(e)
+                1
+            }
+            .Ok(root) => match sp1.draw.render(root)? {
+            .Ok(report) => {
+                std.sys.Stdio.eprintln("uniform alignment ${report.uniform_align}")
+                std.sys.Stdio.eprintln("storage alignment ${report.storage_align}")
+                std.sys.Stdio.eprintln("png ${report.png}")
+                std.sys.Stdio.eprintln("corner ${report.corner}")
+                std.sys.Stdio.eprintln("center ${report.center}")
+                std.sys.Stdio.eprintln("ring ${report.ring}")
+                0
+            }
+            .Err(text) => {
+                std.sys.Stdio.eprintln(text)
+                1
+            }
+        }
+        }
+    }
+}

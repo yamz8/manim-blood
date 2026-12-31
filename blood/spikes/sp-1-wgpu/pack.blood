@@ -1,0 +1,126 @@
+namespace sp1.pack
+
+// One filled circle as quadratic Beziers in the VMobject record layout.
+// Points are quadratic_bezier_points_for_arc(TAU, 8) scaled to radius 2, hardcoded
+// so this spike does not port geometry. 17 points, one closed subpath.
+
+pub const WIDTH: u32 = 256
+pub const HEIGHT: u32 = 256
+pub const RECORD_FLOATS: u64 = 10
+pub const POINTS: u64 = 17
+pub const CURVES: u32 = 8
+pub const FILL_VERTS: u32 = 48
+pub const STROKE_VERTS: u32 = 1488
+pub const BORDER_VERTS: u32 = 1674
+pub const FRAME_BYTES: u64 = 112
+pub const UNIFORM_BYTES: u64 = 192
+pub const RECORD_BYTES: u64 = 680
+
+pub const FILL_R: u8 = 32
+pub const FILL_G: u8 = 110
+pub const FILL_B: u8 = 214
+pub const STROKE_R: u8 = 232
+pub const STROKE_G: u8 = 164
+pub const STROKE_B: u8 = 36
+pub const BG_R: u8 = 51
+pub const BG_G: u8 = 51
+pub const BG_B: u8 = 51
+
+fn f(x: f64) -> f32 { x.to_f32() }
+
+fn put_f32(mut bytes: [u8], at: u64, x: f32) {
+    let bits = x.to_bits()
+    bytes[at] = (bits & 0xFF).to_u8()
+    bytes[at + 1] = ((bits >> 8) & 0xFF).to_u8()
+    bytes[at + 2] = ((bits >> 16) & 0xFF).to_u8()
+    bytes[at + 3] = ((bits >> 24) & 0xFF).to_u8()
+}
+
+fn put_at(mut bytes: Vec<u8>, at: u64, x: f32) {
+    put_f32(mut bytes.items.slice_mut(at, at + 4), 0, x)
+}
+
+pub fn circle_points() -> Vec<f32> {
+    let xs = [
+        2.0f64, 2.0, 1.414213562, 0.828427125, 0.0, -0.828427125, -1.414213562, -2.0,
+        -2.0, -2.0, -1.414213562, -0.828427125, 0.0, 0.828427125, 1.414213562, 2.0, 2.0,
+    ]
+    let ys = [
+        0.0f64, 0.828427125, 1.414213562, 2.0, 2.0, 2.0, 1.414213562, 0.828427125,
+        0.0, -0.828427125, -1.414213562, -2.0, -2.0, -2.0, -1.414213562, -0.828427125, 0.0,
+    ]
+    let out = Vec.new<f32>()
+    for i in 0..POINTS {
+        out.push(f(xs[i]))
+        out.push(f(ys[i]))
+        out.push(0.0)
+    }
+    out
+}
+
+pub fn records() -> Vec<u8> {
+    let pts = circle_points()
+    let bytes = Vec.filled(RECORD_BYTES, 0u8)
+    let sr = f(STROKE_R.to_f64() / 255.0)
+    let sg = f(STROKE_G.to_f64() / 255.0)
+    let sb = f(STROKE_B.to_f64() / 255.0)
+    for i in 0..POINTS {
+        let base = i * RECORD_FLOATS * 4
+        put_at(mut bytes, base, pts[i * 3])
+        put_at(mut bytes, base + 4, pts[i * 3 + 1])
+        put_at(mut bytes, base + 8, pts[i * 3 + 2])
+        put_at(mut bytes, base + 12, sr)
+        put_at(mut bytes, base + 16, sg)
+        put_at(mut bytes, base + 20, sb)
+        put_at(mut bytes, base + 24, 1.0)
+        put_at(mut bytes, base + 28, 40.0)
+        put_at(mut bytes, base + 32, f(i.to_f64()))
+        put_at(mut bytes, base + 36, f((POINTS - 1 - i).to_f64()))
+    }
+    bytes
+}
+
+pub fn uniforms() -> Vec<u8> {
+    let bytes = Vec.filled(UNIFORM_BYTES, 0u8)
+    // shading, clip planes, joint, flat stroke, scene-unit width stay zero.
+    put_at(mut bytes, 96, 1.5)
+    put_at(mut bytes, 112, 0.0)
+    put_at(mut bytes, 116, 0.0)
+    put_at(mut bytes, 120, 1.0)
+    let fr = f(FILL_R.to_f64() / 255.0)
+    let fg = f(FILL_G.to_f64() / 255.0)
+    let fb = f(FILL_B.to_f64() / 255.0)
+    put_at(mut bytes, 128, fr)
+    put_at(mut bytes, 132, fg)
+    put_at(mut bytes, 136, fb)
+    put_at(mut bytes, 140, 1.0)
+    put_at(mut bytes, 144, fr)
+    put_at(mut bytes, 148, fg)
+    put_at(mut bytes, 152, fb)
+    put_at(mut bytes, 156, 1.0)
+    bytes
+}
+
+pub fn frame() -> Vec<u8> {
+    let bytes = Vec.filled(FRAME_BYTES, 0u8)
+    // Identity view, column-major. Identity is the same either way.
+    put_at(mut bytes, 0, 1.0)
+    put_at(mut bytes, 20, 1.0)
+    put_at(mut bytes, 40, 1.0)
+    put_at(mut bytes, 60, 1.0)
+    // frame_rescale_factors, then frame_scale packed beside them.
+    put_at(mut bytes, 64, 0.25)
+    put_at(mut bytes, 68, 0.25)
+    put_at(mut bytes, 72, 0.10355339059327377)
+    put_at(mut bytes, 76, 1.0)
+    // camera at the default 45 degree focal distance on +z.
+    put_at(mut bytes, 80, 0.0)
+    put_at(mut bytes, 84, 0.0)
+    put_at(mut bytes, 88, 9.65685424949238)
+    put_at(mut bytes, 92, 0.03125)
+    put_at(mut bytes, 96, -10.0)
+    put_at(mut bytes, 100, 10.0)
+    put_at(mut bytes, 104, 10.0)
+    bytes
+}
+

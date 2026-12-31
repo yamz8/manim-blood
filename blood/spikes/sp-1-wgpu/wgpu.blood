@@ -1,0 +1,1002 @@
+namespace sp1.wgpu
+
+// Layout ids shared with shim.c sp1_c_size. A mismatch means a Blood descriptor
+// does not match webgpu.h and must not be passed to wgpu.
+pub const SIZE_BUFFER_DESC: u32 = 1
+pub const SIZE_TEXTURE_DESC: u32 = 2
+pub const SIZE_SHADER_SOURCE: u32 = 3
+pub const SIZE_SHADER_DESC: u32 = 4
+pub const SIZE_BGL_ENTRY: u32 = 5
+pub const SIZE_BGL_DESC: u32 = 6
+pub const SIZE_BG_ENTRY: u32 = 7
+pub const SIZE_BG_DESC: u32 = 8
+pub const SIZE_PL_DESC: u32 = 9
+pub const SIZE_BLEND: u32 = 10
+pub const SIZE_TARGET: u32 = 11
+pub const SIZE_VERTEX: u32 = 12
+pub const SIZE_PRIMITIVE: u32 = 13
+pub const SIZE_DEPTH: u32 = 14
+pub const SIZE_MULTISAMPLE: u32 = 15
+pub const SIZE_FRAGMENT: u32 = 16
+pub const SIZE_PIPELINE: u32 = 17
+pub const SIZE_COLOR_ATTACHMENT: u32 = 18
+pub const SIZE_DS_ATTACHMENT: u32 = 19
+pub const SIZE_PASS: u32 = 20
+pub const SIZE_VIEW: u32 = 21
+pub const SIZE_COPY_TEX: u32 = 22
+pub const SIZE_COPY_BUF: u32 = 23
+pub const SIZE_EXTENT: u32 = 24
+pub const SIZE_LIMITS: u32 = 25
+pub const SIZE_ENCODER: u32 = 26
+pub const SIZE_COMMAND: u32 = 27
+pub const SIZE_STRING: u32 = 28
+pub const SIZE_CHAIN: u32 = 29
+pub const SIZE_ORIGIN: u32 = 30
+pub const SIZE_COLOR: u32 = 31
+pub const SIZE_STENCIL_FACE: u32 = 32
+pub const SIZE_BLEND_COMPONENT: u32 = 33
+pub const SIZE_BUFFER_LAYOUT: u32 = 34
+pub const SIZE_INSTANCE: u32 = 35
+
+pub const FORMAT_RGBA8: u32 = 0x16
+pub const FORMAT_DEPTH: u32 = 0x2F
+pub const DIM_2D: u32 = 2
+pub const VIEW_2D: u32 = 2
+pub const ASPECT_ALL: u32 = 1
+pub const STYPE_WGSL: u32 = 2
+pub const TOPOLOGY_TRIANGLES: u32 = 4
+pub const FRONT_CCW: u32 = 1
+pub const CULL_NONE: u32 = 1
+pub const LOAD_CLEAR: u32 = 2
+pub const STORE_STORE: u32 = 1
+pub const COMPARE_LESS: u32 = 2
+pub const COMPARE_EQUAL: u32 = 3
+pub const COMPARE_NOT_EQUAL: u32 = 6
+pub const COMPARE_ALWAYS: u32 = 8
+pub const STENCIL_KEEP: u32 = 1
+pub const STENCIL_ZERO: u32 = 2
+pub const STENCIL_INC_WRAP: u32 = 7
+pub const STENCIL_DEC_WRAP: u32 = 8
+pub const OPTIONAL_FALSE: u32 = 0
+pub const OPTIONAL_TRUE: u32 = 1
+pub const BLEND_ADD: u32 = 1
+pub const BLEND_ONE: u32 = 2
+pub const BLEND_SRC_ALPHA: u32 = 5
+pub const BLEND_ONE_MINUS_SRC_ALPHA: u32 = 6
+pub const BIND_UNIFORM: u32 = 2
+pub const BIND_READ_ONLY_STORAGE: u32 = 4
+pub const STATUS_SUCCESS: u32 = 1
+pub const USAGE_MAP_READ: u64 = 0x1
+pub const USAGE_COPY_SRC: u64 = 0x4
+pub const USAGE_COPY_DST: u64 = 0x8
+pub const USAGE_UNIFORM: u64 = 0x40
+pub const USAGE_STORAGE: u64 = 0x80
+pub const TEX_COPY_SRC: u64 = 0x1
+pub const TEX_RENDER: u64 = 0x10
+pub const STAGE_BOTH: u64 = 3
+pub const WRITE_ALL: u64 = 0xF
+pub const WRITE_NONE: u64 = 0
+
+fn keep<T>(_v: T) {}
+
+@repr(transparent)
+pub struct Instance { priv raw: u64 }
+@repr(transparent)
+pub struct Adapter { priv raw: u64 }
+@repr(transparent)
+pub struct Device { priv raw: u64 }
+@repr(transparent)
+pub struct Queue { priv raw: u64 }
+@repr(transparent)
+pub struct Buffer { priv raw: u64 }
+@repr(transparent)
+pub struct Texture { priv raw: u64 }
+@repr(transparent)
+pub struct TextureView { priv raw: u64 }
+@repr(transparent)
+pub struct ShaderModule { priv raw: u64 }
+@repr(transparent)
+pub struct BindGroupLayout { priv raw: u64 }
+@repr(transparent)
+pub struct BindGroup { priv raw: u64 }
+@repr(transparent)
+pub struct PipelineLayout { priv raw: u64 }
+@repr(transparent)
+pub struct RenderPipeline { priv raw: u64 }
+@repr(transparent)
+pub struct CommandEncoder { priv raw: u64 }
+@repr(transparent)
+pub struct CommandBuffer { priv raw: u64 }
+@repr(transparent)
+pub struct RenderPass { priv raw: u64 }
+
+fn Instance.from_raw(raw: u64) -> Instance { Instance { raw: raw } }
+fn Adapter.from_raw(raw: u64) -> Adapter { Adapter { raw: raw } }
+fn Device.from_raw(raw: u64) -> Device { Device { raw: raw } }
+fn Queue.from_raw(raw: u64) -> Queue { Queue { raw: raw } }
+fn Buffer.from_raw(raw: u64) -> Buffer { Buffer { raw: raw } }
+fn Texture.from_raw(raw: u64) -> Texture { Texture { raw: raw } }
+fn TextureView.from_raw(raw: u64) -> TextureView { TextureView { raw: raw } }
+fn ShaderModule.from_raw(raw: u64) -> ShaderModule { ShaderModule { raw: raw } }
+fn BindGroupLayout.from_raw(raw: u64) -> BindGroupLayout { BindGroupLayout { raw: raw } }
+fn BindGroup.from_raw(raw: u64) -> BindGroup { BindGroup { raw: raw } }
+fn PipelineLayout.from_raw(raw: u64) -> PipelineLayout { PipelineLayout { raw: raw } }
+fn RenderPipeline.from_raw(raw: u64) -> RenderPipeline { RenderPipeline { raw: raw } }
+fn CommandEncoder.from_raw(raw: u64) -> CommandEncoder { CommandEncoder { raw: raw } }
+fn CommandBuffer.from_raw(raw: u64) -> CommandBuffer { CommandBuffer { raw: raw } }
+fn RenderPass.from_raw(raw: u64) -> RenderPass { RenderPass { raw: raw } }
+
+fn Buffer.raw(b: Buffer) -> u64 { b.raw }
+fn Texture.raw(t: Texture) -> u64 { t.raw }
+fn TextureView.raw(v: TextureView) -> u64 { v.raw }
+fn ShaderModule.raw(m: ShaderModule) -> u64 { m.raw }
+fn BindGroupLayout.raw(l: BindGroupLayout) -> u64 { l.raw }
+fn PipelineLayout.raw(l: PipelineLayout) -> u64 { l.raw }
+
+@repr(C) @derive(Copy)
+pub struct StringView {
+    data: u64 = 0
+    length: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct Chained {
+    next: u64 = 0
+    s_type: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct InstanceDescriptor {
+    next: u64 = 0
+    required_feature_count: u64 = 0
+    required_features: u64 = 0
+    required_limits: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct BufferDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+    usage: u64 = 0
+    size: u64 = 0
+    mapped_at_creation: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct Extent3D {
+    width: u32 = 0
+    height: u32 = 1
+    depth_or_array_layers: u32 = 1
+}
+
+@repr(C) @derive(Copy)
+pub struct TextureDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+    usage: u64 = 0
+    dimension: u32 = 0
+    size: Extent3D = Extent3D {}
+    format: u32 = 0
+    mip_level_count: u32 = 1
+    sample_count: u32 = 1
+    view_format_count: u64 = 0
+    view_formats: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct ShaderSource {
+    chain: Chained = Chained {}
+    code: StringView = StringView {}
+}
+
+@repr(C) @derive(Copy)
+pub struct ShaderModuleDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+}
+
+@repr(C) @derive(Copy)
+pub struct BufferBindingLayout {
+    next: u64 = 0
+    type: u32 = 0
+    has_dynamic_offset: u32 = 0
+    min_binding_size: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct SamplerBindingLayout {
+    next: u64 = 0
+    type: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct TextureBindingLayout {
+    next: u64 = 0
+    sample_type: u32 = 0
+    view_dimension: u32 = 0
+    multisampled: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct StorageTextureBindingLayout {
+    next: u64 = 0
+    access: u32 = 0
+    format: u32 = 0
+    view_dimension: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct BindGroupLayoutEntry {
+    next: u64 = 0
+    binding: u32 = 0
+    visibility: u64 = 0
+    binding_array_size: u32 = 0
+    buffer: BufferBindingLayout = BufferBindingLayout {}
+    sampler: SamplerBindingLayout = SamplerBindingLayout {}
+    texture: TextureBindingLayout = TextureBindingLayout {}
+    storage_texture: StorageTextureBindingLayout = StorageTextureBindingLayout {}
+}
+
+@repr(C) @derive(Copy)
+pub struct BindGroupLayoutDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+    entry_count: u64 = 0
+    entries: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct BindGroupEntry {
+    next: u64 = 0
+    binding: u32 = 0
+    buffer: u64 = 0
+    offset: u64 = 0
+    size: u64 = 0
+    sampler: u64 = 0
+    texture_view: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct BindGroupDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+    layout: u64 = 0
+    entry_count: u64 = 0
+    entries: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct PipelineLayoutDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+    bind_group_layout_count: u64 = 0
+    bind_group_layouts: u64 = 0
+    immediate_size: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct BlendComponent {
+    operation: u32 = 0
+    src_factor: u32 = 0
+    dst_factor: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct BlendState {
+    color: BlendComponent = BlendComponent {}
+    alpha: BlendComponent = BlendComponent {}
+}
+
+@repr(C) @derive(Copy)
+pub struct ColorTargetState {
+    next: u64 = 0
+    format: u32 = 0
+    blend: u64 = 0
+    write_mask: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct VertexState {
+    next: u64 = 0
+    module: u64 = 0
+    entry_point: StringView = StringView {}
+    constant_count: u64 = 0
+    constants: u64 = 0
+    buffer_count: u64 = 0
+    buffers: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct PrimitiveState {
+    next: u64 = 0
+    topology: u32 = 0
+    strip_index_format: u32 = 0
+    front_face: u32 = 0
+    cull_mode: u32 = 0
+    unclipped_depth: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct StencilFace {
+    compare: u32 = 0
+    fail_op: u32 = 0
+    depth_fail_op: u32 = 0
+    pass_op: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct DepthStencilState {
+    next: u64 = 0
+    format: u32 = 0
+    depth_write: u32 = 0
+    depth_compare: u32 = 0
+    stencil_front: StencilFace = StencilFace {}
+    stencil_back: StencilFace = StencilFace {}
+    stencil_read_mask: u32 = 0
+    stencil_write_mask: u32 = 0
+    depth_bias: i32 = 0
+    depth_bias_slope: f32 = 0.0
+    depth_bias_clamp: f32 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct MultisampleState {
+    next: u64 = 0
+    count: u32 = 1
+    mask: u32 = 0
+    alpha_to_coverage: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct FragmentState {
+    next: u64 = 0
+    module: u64 = 0
+    entry_point: StringView = StringView {}
+    constant_count: u64 = 0
+    constants: u64 = 0
+    target_count: u64 = 0
+    targets: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct RenderPipelineDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+    layout: u64 = 0
+    vertex: VertexState = VertexState {}
+    primitive: PrimitiveState = PrimitiveState {}
+    depth_stencil: u64 = 0
+    multisample: MultisampleState = MultisampleState {}
+    fragment: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct Color {
+    r: f64 = 0.0
+    g: f64 = 0.0
+    b: f64 = 0.0
+    a: f64 = 0.0
+}
+
+@repr(C) @derive(Copy)
+pub struct RenderPassColorAttachment {
+    next: u64 = 0
+    view: u64 = 0
+    depth_slice: u32 = 0
+    resolve_target: u64 = 0
+    load_op: u32 = 0
+    store_op: u32 = 0
+    clear: Color = Color {}
+}
+
+@repr(C) @derive(Copy)
+pub struct RenderPassDepthAttachment {
+    next: u64 = 0
+    view: u64 = 0
+    depth_load_op: u32 = 0
+    depth_store_op: u32 = 0
+    depth_clear: f32 = 0.0
+    depth_read_only: u32 = 0
+    stencil_load_op: u32 = 0
+    stencil_store_op: u32 = 0
+    stencil_clear: u32 = 0
+    stencil_read_only: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct RenderPassDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+    color_attachment_count: u64 = 0
+    color_attachments: u64 = 0
+    depth_stencil_attachment: u64 = 0
+    occlusion_query_set: u64 = 0
+    timestamp_writes: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct TextureViewDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+    format: u32 = 0
+    dimension: u32 = 0
+    base_mip_level: u32 = 0
+    mip_level_count: u32 = 0
+    base_array_layer: u32 = 0
+    array_layer_count: u32 = 0
+    aspect: u32 = 0
+    usage: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct Origin3D {
+    x: u32 = 0
+    y: u32 = 0
+    z: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct TexelCopyTextureInfo {
+    texture: u64 = 0
+    mip_level: u32 = 0
+    origin: Origin3D = Origin3D {}
+    aspect: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct TexelCopyBufferLayout {
+    offset: u64 = 0
+    bytes_per_row: u32 = 0
+    rows_per_image: u32 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct TexelCopyBufferInfo {
+    layout: TexelCopyBufferLayout = TexelCopyBufferLayout {}
+    buffer: u64 = 0
+}
+
+@repr(C) @derive(Copy)
+pub struct CommandEncoderDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+}
+
+@repr(C) @derive(Copy)
+pub struct CommandBufferDescriptor {
+    next: u64 = 0
+    label: StringView = StringView {}
+}
+
+@repr(C) @derive(Copy)
+pub struct Limits {
+    next: u64 = 0
+    max_texture_dimension_1d: u32 = 0
+    max_texture_dimension_2d: u32 = 0
+    max_texture_dimension_3d: u32 = 0
+    max_texture_array_layers: u32 = 0
+    max_bind_groups: u32 = 0
+    max_bind_groups_plus_vertex_buffers: u32 = 0
+    max_bindings_per_bind_group: u32 = 0
+    max_dynamic_uniform_buffers: u32 = 0
+    max_dynamic_storage_buffers: u32 = 0
+    max_sampled_textures: u32 = 0
+    max_samplers: u32 = 0
+    max_storage_buffers: u32 = 0
+    max_storage_textures: u32 = 0
+    max_uniform_buffers: u32 = 0
+    max_uniform_buffer_binding_size: u64 = 0
+    max_storage_buffer_binding_size: u64 = 0
+    min_uniform_buffer_offset_alignment: u32 = 0
+    min_storage_buffer_offset_alignment: u32 = 0
+    max_vertex_buffers: u32 = 0
+    max_buffer_size: u64 = 0
+    max_vertex_attributes: u32 = 0
+    max_vertex_buffer_array_stride: u32 = 0
+    max_inter_stage_shader_variables: u32 = 0
+    max_color_attachments: u32 = 0
+    max_color_attachment_bytes_per_sample: u32 = 0
+    max_compute_workgroup_storage_size: u32 = 0
+    max_compute_invocations_per_workgroup: u32 = 0
+    max_compute_workgroup_size_x: u32 = 0
+    max_compute_workgroup_size_y: u32 = 0
+    max_compute_workgroup_size_z: u32 = 0
+    max_compute_workgroups_per_dimension: u32 = 0
+    max_immediate_size: u32 = 0
+}
+
+extern service Wgpu {
+    fn c_size(id: u32) -> u32 = "sp1_c_size"
+    fn addr_bytes(@ptr p: [u8]) -> u64 = "sp1_addr"
+    fn addr_sources(@ptr p: [ShaderSource]) -> u64 = "sp1_addr"
+    fn addr_bgl_entries(@ptr p: [BindGroupLayoutEntry]) -> u64 = "sp1_addr"
+    fn addr_bg_entries(@ptr p: [BindGroupEntry]) -> u64 = "sp1_addr"
+    fn addr_layouts(@ptr p: [BindGroupLayout]) -> u64 = "sp1_addr"
+    fn addr_targets(@ptr p: [ColorTargetState]) -> u64 = "sp1_addr"
+    fn addr_blends(@ptr p: [BlendState]) -> u64 = "sp1_addr"
+    fn addr_depths(@ptr p: [DepthStencilState]) -> u64 = "sp1_addr"
+    fn addr_frags(@ptr p: [FragmentState]) -> u64 = "sp1_addr"
+    fn addr_colors(@ptr p: [RenderPassColorAttachment]) -> u64 = "sp1_addr"
+    fn addr_ds(@ptr p: [RenderPassDepthAttachment]) -> u64 = "sp1_addr"
+    fn take_error(mut dst: [u8]) -> u64 = "sp1_take_error"
+    fn alignments(device: Device, mut uniform_align: u32, mut storage_align: u32) = "sp1_alignments"
+    fn flush(instance: Instance, device: Device) = "sp1_flush"
+    fn request_adapter(instance: Instance) -> u64 = "sp1_request_adapter"
+    fn request_device(instance: Instance, adapter: Adapter) -> u64 = "sp1_request_device"
+    fn map_copy(instance: Instance, device: Device, buffer: Buffer, offset: u64, mut dst: [u8]) -> i32 = "sp1_map_copy"
+    fn create_instance(desc: InstanceDescriptor) -> u64 = "wgpuCreateInstance"
+    fn create_buffer(device: Device, desc: BufferDescriptor) -> u64 = "wgpuDeviceCreateBuffer"
+    fn create_texture(device: Device, desc: TextureDescriptor) -> u64 = "wgpuDeviceCreateTexture"
+    fn create_view(texture: Texture, desc: TextureViewDescriptor) -> u64 = "wgpuTextureCreateView"
+    fn create_shader(device: Device, desc: ShaderModuleDescriptor) -> u64 = "wgpuDeviceCreateShaderModule"
+    fn create_bgl(device: Device, desc: BindGroupLayoutDescriptor) -> u64 = "wgpuDeviceCreateBindGroupLayout"
+    fn create_bg(device: Device, desc: BindGroupDescriptor) -> u64 = "wgpuDeviceCreateBindGroup"
+    fn create_pl(device: Device, desc: PipelineLayoutDescriptor) -> u64 = "wgpuDeviceCreatePipelineLayout"
+    fn create_pipeline(device: Device, desc: RenderPipelineDescriptor) -> u64 = "wgpuDeviceCreateRenderPipeline"
+    fn create_encoder(device: Device, desc: CommandEncoderDescriptor) -> u64 = "wgpuDeviceCreateCommandEncoder"
+    fn begin_pass(encoder: CommandEncoder, desc: RenderPassDescriptor) -> u64 = "wgpuCommandEncoderBeginRenderPass"
+    fn copy_texture_to_buffer(encoder: CommandEncoder, src: TexelCopyTextureInfo, dst: TexelCopyBufferInfo, size: Extent3D) = "wgpuCommandEncoderCopyTextureToBuffer"
+    fn finish(encoder: CommandEncoder, desc: CommandBufferDescriptor) -> u64 = "wgpuCommandEncoderFinish"
+    fn submit(queue: Queue, count: u64, @ptr commands: [CommandBuffer]) = "wgpuQueueSubmit"
+    fn write_buffer(queue: Queue, buffer: Buffer, offset: u64, data: [u8]) = "wgpuQueueWriteBuffer"
+    fn get_queue(device: Device) -> u64 = "wgpuDeviceGetQueue"
+    fn get_limits(device: Device, mut limits: Limits) -> u32 = "wgpuDeviceGetLimits"
+    fn set_pipeline(pass: RenderPass, pipeline: RenderPipeline) = "wgpuRenderPassEncoderSetPipeline"
+    fn set_bind_group(pass: RenderPass, index: u32, group: BindGroup, count: u64, @ptr offsets: [u32]) = "wgpuRenderPassEncoderSetBindGroup"
+    fn set_stencil(pass: RenderPass, reference: u32) = "wgpuRenderPassEncoderSetStencilReference"
+    fn set_viewport(pass: RenderPass, x: f32, y: f32, w: f32, h: f32, min_depth: f32, max_depth: f32) = "wgpuRenderPassEncoderSetViewport"
+    fn set_scissor(pass: RenderPass, x: u32, y: u32, w: u32, h: u32) = "wgpuRenderPassEncoderSetScissorRect"
+    fn draw(pass: RenderPass, vertices: u32, instances: u32, first_vertex: u32, first_instance: u32) = "wgpuRenderPassEncoderDraw"
+    fn end_pass(pass: RenderPass) = "wgpuRenderPassEncoderEnd"
+    fn release_buffer(buffer: Buffer) = "wgpuBufferRelease"
+    fn release_texture(texture: Texture) = "wgpuTextureRelease"
+    fn release_view(view: TextureView) = "wgpuTextureViewRelease"
+    fn release_shader(module: ShaderModule) = "wgpuShaderModuleRelease"
+    fn release_bgl(layout: BindGroupLayout) = "wgpuBindGroupLayoutRelease"
+    fn release_bg(group: BindGroup) = "wgpuBindGroupRelease"
+    fn release_pl(layout: PipelineLayout) = "wgpuPipelineLayoutRelease"
+    fn release_pipeline(pipeline: RenderPipeline) = "wgpuRenderPipelineRelease"
+    fn release_encoder(encoder: CommandEncoder) = "wgpuCommandEncoderRelease"
+    fn release_command(command: CommandBuffer) = "wgpuCommandBufferRelease"
+    fn release_pass(pass: RenderPass) = "wgpuRenderPassEncoderRelease"
+    fn release_queue(queue: Queue) = "wgpuQueueRelease"
+    fn release_device(device: Device) = "wgpuDeviceRelease"
+    fn release_adapter(adapter: Adapter) = "wgpuAdapterRelease"
+    fn release_instance(instance: Instance) = "wgpuInstanceRelease"
+}
+
+fn note(mut text: str, name: str, got: u64, id: u32) needs { Wgpu } {
+    let expect = Wgpu.c_size(id).to_u64()
+    if got != expect {
+        text.push("$name is $got bytes, webgpu.h says $expect\n")
+    }
+}
+
+/// Empty when every descriptor Blood passes matches the header this process linked.
+pub fn layout_mismatches() -> str needs { Wgpu } {
+    let text = ""
+    note(mut text, "BufferDescriptor", std.mem.size_of<BufferDescriptor>(), SIZE_BUFFER_DESC)
+    note(mut text, "TextureDescriptor", std.mem.size_of<TextureDescriptor>(), SIZE_TEXTURE_DESC)
+    note(mut text, "ShaderSource", std.mem.size_of<ShaderSource>(), SIZE_SHADER_SOURCE)
+    note(mut text, "ShaderModuleDescriptor", std.mem.size_of<ShaderModuleDescriptor>(), SIZE_SHADER_DESC)
+    note(mut text, "BindGroupLayoutEntry", std.mem.size_of<BindGroupLayoutEntry>(), SIZE_BGL_ENTRY)
+    note(mut text, "BindGroupLayoutDescriptor", std.mem.size_of<BindGroupLayoutDescriptor>(), SIZE_BGL_DESC)
+    note(mut text, "BindGroupEntry", std.mem.size_of<BindGroupEntry>(), SIZE_BG_ENTRY)
+    note(mut text, "BindGroupDescriptor", std.mem.size_of<BindGroupDescriptor>(), SIZE_BG_DESC)
+    note(mut text, "PipelineLayoutDescriptor", std.mem.size_of<PipelineLayoutDescriptor>(), SIZE_PL_DESC)
+    note(mut text, "BlendState", std.mem.size_of<BlendState>(), SIZE_BLEND)
+    note(mut text, "ColorTargetState", std.mem.size_of<ColorTargetState>(), SIZE_TARGET)
+    note(mut text, "VertexState", std.mem.size_of<VertexState>(), SIZE_VERTEX)
+    note(mut text, "PrimitiveState", std.mem.size_of<PrimitiveState>(), SIZE_PRIMITIVE)
+    note(mut text, "DepthStencilState", std.mem.size_of<DepthStencilState>(), SIZE_DEPTH)
+    note(mut text, "MultisampleState", std.mem.size_of<MultisampleState>(), SIZE_MULTISAMPLE)
+    note(mut text, "FragmentState", std.mem.size_of<FragmentState>(), SIZE_FRAGMENT)
+    note(mut text, "RenderPipelineDescriptor", std.mem.size_of<RenderPipelineDescriptor>(), SIZE_PIPELINE)
+    note(mut text, "RenderPassColorAttachment", std.mem.size_of<RenderPassColorAttachment>(), SIZE_COLOR_ATTACHMENT)
+    note(mut text, "RenderPassDepthAttachment", std.mem.size_of<RenderPassDepthAttachment>(), SIZE_DS_ATTACHMENT)
+    note(mut text, "RenderPassDescriptor", std.mem.size_of<RenderPassDescriptor>(), SIZE_PASS)
+    note(mut text, "TextureViewDescriptor", std.mem.size_of<TextureViewDescriptor>(), SIZE_VIEW)
+    note(mut text, "TexelCopyTextureInfo", std.mem.size_of<TexelCopyTextureInfo>(), SIZE_COPY_TEX)
+    note(mut text, "TexelCopyBufferInfo", std.mem.size_of<TexelCopyBufferInfo>(), SIZE_COPY_BUF)
+    note(mut text, "Extent3D", std.mem.size_of<Extent3D>(), SIZE_EXTENT)
+    note(mut text, "Limits", std.mem.size_of<Limits>(), SIZE_LIMITS)
+    note(mut text, "CommandEncoderDescriptor", std.mem.size_of<CommandEncoderDescriptor>(), SIZE_ENCODER)
+    note(mut text, "CommandBufferDescriptor", std.mem.size_of<CommandBufferDescriptor>(), SIZE_COMMAND)
+    note(mut text, "StringView", std.mem.size_of<StringView>(), SIZE_STRING)
+    note(mut text, "Chained", std.mem.size_of<Chained>(), SIZE_CHAIN)
+    note(mut text, "Origin3D", std.mem.size_of<Origin3D>(), SIZE_ORIGIN)
+    note(mut text, "Color", std.mem.size_of<Color>(), SIZE_COLOR)
+    note(mut text, "StencilFace", std.mem.size_of<StencilFace>(), SIZE_STENCIL_FACE)
+    note(mut text, "BlendComponent", std.mem.size_of<BlendComponent>(), SIZE_BLEND_COMPONENT)
+    note(mut text, "BufferBindingLayout", std.mem.size_of<BufferBindingLayout>(), SIZE_BUFFER_LAYOUT)
+    note(mut text, "InstanceDescriptor", std.mem.size_of<InstanceDescriptor>(), SIZE_INSTANCE)
+    text
+}
+
+pub fn take_text() -> str needs { Wgpu } {
+    let buf = Vec.filled(8192, 0u8)
+    let n = Wgpu.take_error(mut buf)
+    if n == 0 { return "" }
+    buf.slice(0, n).to_str() catch { std.Malformed { at: _ } => "wgpu error was not utf-8" }
+}
+
+pub struct Session {
+    pub instance: Instance
+    pub adapter: Adapter
+    pub device: Device
+    pub queue: Queue
+    pub uniform_align: u32
+    pub storage_align: u32
+}
+
+pub fn open() -> Result<Session, str> needs { Wgpu } {
+    let raw_instance = Wgpu.create_instance(InstanceDescriptor {})
+    if raw_instance == 0 { return .Err("wgpuCreateInstance returned null") }
+    let instance = Instance.from_raw(raw_instance)
+    let raw_adapter = Wgpu.request_adapter(instance)
+    if raw_adapter == 0 { return .Err(take_text()) }
+    let adapter = Adapter.from_raw(raw_adapter)
+    let raw_device = Wgpu.request_device(instance, adapter)
+    if raw_device == 0 { return .Err(take_text()) }
+    let device = Device.from_raw(raw_device)
+    let raw_queue = Wgpu.get_queue(device)
+    if raw_queue == 0 { return .Err("wgpuDeviceGetQueue returned null") }
+    let queue = Queue.from_raw(raw_queue)
+    let uniform_align: u32 = 0
+    let storage_align: u32 = 0
+    Wgpu.alignments(device, mut uniform_align, mut storage_align)
+    let err = take_text()
+    if err.len() > 0 { return .Err(err) }
+    if storage_align == 0 || uniform_align == 0 {
+        return .Err("wgpu reported a zero dynamic-offset alignment")
+    }
+    let limits = Limits {}
+    let status = Wgpu.get_limits(device, mut limits)
+    if status != STATUS_SUCCESS { return .Err("wgpuDeviceGetLimits failed") }
+    if limits.min_storage_buffer_offset_alignment != storage_align {
+        return .Err("Blood Limits storage alignment disagrees with the header")
+    }
+    if limits.min_uniform_buffer_offset_alignment != uniform_align {
+        return .Err("Blood Limits uniform alignment disagrees with the header")
+    }
+    .Ok(Session {
+        instance: instance
+        adapter: adapter
+        device: device
+        queue: queue
+        uniform_align: uniform_align
+        storage_align: storage_align
+    })
+}
+
+pub fn close(s: Session) needs { Wgpu } {
+    Wgpu.release_queue(s.queue)
+    Wgpu.release_device(s.device)
+    Wgpu.release_adapter(s.adapter)
+    Wgpu.release_instance(s.instance)
+}
+
+fn must(raw: u64, what: str) -> Result<u64, str> needs { Wgpu } {
+    let err = take_text()
+    if raw == 0 {
+        if err.len() > 0 { return .Err("$what: $err") }
+        return .Err("$what returned null")
+    }
+    if err.len() > 0 { return .Err("$what: $err") }
+    .Ok(raw)
+}
+
+pub fn buffer(device: Device, usage: u64, size: u64) -> Result<Buffer, str> needs { Wgpu } {
+    let raw = Wgpu.create_buffer(device, BufferDescriptor { usage: usage, size: size })
+    let ok = must(raw, "create_buffer")?
+    .Ok(Buffer.from_raw(ok))
+}
+
+pub fn texture(device: Device, format: u32, usage: u64, width: u32, height: u32) -> Result<Texture, str> needs { Wgpu } {
+    let desc = TextureDescriptor {
+        usage: usage
+        dimension: DIM_2D
+        size: Extent3D { width: width, height: height, depth_or_array_layers: 1 }
+        format: format
+        mip_level_count: 1
+        sample_count: 1
+    }
+    let raw = Wgpu.create_texture(device, desc)
+    let ok = must(raw, "create_texture")?
+    .Ok(Texture.from_raw(ok))
+}
+
+pub fn view(texture: Texture, format: u32) -> Result<TextureView, str> needs { Wgpu } {
+    let desc = TextureViewDescriptor {
+        format: format
+        dimension: VIEW_2D
+        mip_level_count: 1
+        array_layer_count: 1
+        aspect: ASPECT_ALL
+    }
+    let raw = Wgpu.create_view(texture, desc)
+    let ok = must(raw, "create_view")?
+    .Ok(TextureView.from_raw(ok))
+}
+
+pub fn shader_module(device: Device, wgsl: str) -> Result<ShaderModule, str> needs { Wgpu } {
+    let code = std.bytes.of_str(wgsl)
+    let src = ShaderSource {
+        chain: Chained { s_type: STYPE_WGSL }
+        code: StringView { data: Wgpu.addr_bytes(code.view_of()), length: code.len() }
+    }
+    defer keep(code)
+    let srcs = Vec.new<ShaderSource>()
+    srcs.push(src)
+    let desc = ShaderModuleDescriptor { next: Wgpu.addr_sources(srcs.view_of()) }
+    defer keep(srcs)
+    let raw = Wgpu.create_shader(device, desc)
+    let ok = must(raw, "create_shader_module")?
+    .Ok(ShaderModule.from_raw(ok))
+}
+
+fn bgl(device: Device, entry: BindGroupLayoutEntry) -> Result<BindGroupLayout, str> needs { Wgpu } {
+    let entries = Vec.new<BindGroupLayoutEntry>()
+    entries.push(entry)
+    let desc = BindGroupLayoutDescriptor {
+        entry_count: 1
+        entries: Wgpu.addr_bgl_entries(entries.view_of())
+    }
+    defer keep(entries)
+    let raw = Wgpu.create_bgl(device, desc)
+    let ok = must(raw, "create_bind_group_layout")?
+    .Ok(BindGroupLayout.from_raw(ok))
+}
+
+fn bg(device: Device, layout: BindGroupLayout, buffer: Buffer, size: u64) -> Result<BindGroup, str> needs { Wgpu } {
+    let entries = Vec.new<BindGroupEntry>()
+    entries.push(BindGroupEntry { buffer: buffer.raw(), offset: 0, size: size })
+    let desc = BindGroupDescriptor {
+        layout: layout.raw()
+        entry_count: 1
+        entries: Wgpu.addr_bg_entries(entries.view_of())
+    }
+    defer keep(entries)
+    let raw = Wgpu.create_bg(device, desc)
+    let ok = must(raw, "create_bind_group")?
+    .Ok(BindGroup.from_raw(ok))
+}
+
+pub struct Groups {
+    pub frame: BindGroup
+    pub mob: BindGroup
+    pub data: BindGroup
+    pub layout: PipelineLayout
+}
+
+pub fn groups(device: Device, frame: Buffer, frame_size: u64, mob: Buffer, mob_size: u64, data: Buffer, data_size: u64) -> Result<Groups, str> needs { Wgpu } {
+    let frame_layout = bgl(device, BindGroupLayoutEntry {
+        visibility: STAGE_BOTH
+        buffer: BufferBindingLayout { type: BIND_UNIFORM }
+    })?
+    let mob_layout = bgl(device, BindGroupLayoutEntry {
+        visibility: STAGE_BOTH
+        buffer: BufferBindingLayout { type: BIND_UNIFORM, has_dynamic_offset: 1 }
+    })?
+    let data_layout = bgl(device, BindGroupLayoutEntry {
+        visibility: STAGE_BOTH
+        buffer: BufferBindingLayout { type: BIND_READ_ONLY_STORAGE, has_dynamic_offset: 1 }
+    })?
+    let frame_bg = bg(device, frame_layout, frame, frame_size)?
+    let mob_bg = bg(device, mob_layout, mob, mob_size)?
+    let data_bg = bg(device, data_layout, data, data_size)?
+    let layouts = Vec.new<BindGroupLayout>()
+    layouts.push(frame_layout)
+    layouts.push(mob_layout)
+    layouts.push(data_layout)
+    let desc = PipelineLayoutDescriptor {
+        bind_group_layout_count: 3
+        bind_group_layouts: Wgpu.addr_layouts(layouts.view_of())
+    }
+    defer keep(layouts)
+    let raw = Wgpu.create_pl(device, desc)
+    let ok = must(raw, "create_pipeline_layout")?
+    .Ok(Groups {
+        frame: frame_bg
+        mob: mob_bg
+        data: data_bg
+        layout: PipelineLayout.from_raw(ok)
+    })
+}
+
+pub struct Face {
+    pub compare: u32
+    pub fail: u32
+    pub depth_fail: u32
+    pub pass: u32
+}
+
+pub struct Pipe {
+    pub write_mask: u64
+    pub depth_write: u32
+    pub depth_compare: u32
+    pub front: Face
+    pub back: Face
+}
+
+pub fn pipeline(device: Device, layout: PipelineLayout, module: ShaderModule, pipe: Pipe) -> Result<RenderPipeline, str> needs { Wgpu } {
+    let blend = BlendState {
+        color: BlendComponent {
+            operation: BLEND_ADD
+            src_factor: BLEND_SRC_ALPHA
+            dst_factor: BLEND_ONE_MINUS_SRC_ALPHA
+        }
+        alpha: BlendComponent {
+            operation: BLEND_ADD
+            src_factor: BLEND_ONE
+            dst_factor: BLEND_ONE_MINUS_SRC_ALPHA
+        }
+    }
+    let blends = Vec.new<BlendState>()
+    blends.push(blend)
+    let blend_ptr = Wgpu.addr_blends(blends.view_of())
+    defer keep(blends)
+    let targets = Vec.new<ColorTargetState>()
+    targets.push(ColorTargetState {
+        format: FORMAT_RGBA8
+        blend: blend_ptr
+        write_mask: pipe.write_mask
+    })
+    let target_ptr = Wgpu.addr_targets(targets.view_of())
+    defer keep(targets)
+    let vs = std.bytes.of_str("vs_main")
+    let fs = std.bytes.of_str("fs_main")
+    let vertex = VertexState {
+        module: module.raw()
+        entry_point: StringView { data: Wgpu.addr_bytes(vs.view_of()), length: vs.len() }
+    }
+    defer keep(vs)
+    let fragment = FragmentState {
+        module: module.raw()
+        entry_point: StringView { data: Wgpu.addr_bytes(fs.view_of()), length: fs.len() }
+        target_count: 1
+        targets: target_ptr
+    }
+    defer keep(fs)
+    let frags = Vec.new<FragmentState>()
+    frags.push(fragment)
+    let frag_ptr = Wgpu.addr_frags(frags.view_of())
+    defer keep(frags)
+    let depths = Vec.new<DepthStencilState>()
+    depths.push(DepthStencilState {
+        format: FORMAT_DEPTH
+        depth_write: pipe.depth_write
+        depth_compare: pipe.depth_compare
+        stencil_front: StencilFace {
+            compare: pipe.front.compare
+            fail_op: pipe.front.fail
+            depth_fail_op: pipe.front.depth_fail
+            pass_op: pipe.front.pass
+        }
+        stencil_back: StencilFace {
+            compare: pipe.back.compare
+            fail_op: pipe.back.fail
+            depth_fail_op: pipe.back.depth_fail
+            pass_op: pipe.back.pass
+        }
+        stencil_read_mask: 0xFF
+        stencil_write_mask: 0xFF
+    })
+    let depth_ptr = Wgpu.addr_depths(depths.view_of())
+    defer keep(depths)
+    let desc = RenderPipelineDescriptor {
+        layout: layout.raw()
+        vertex: vertex
+        primitive: PrimitiveState {
+            topology: TOPOLOGY_TRIANGLES
+            front_face: FRONT_CCW
+            cull_mode: CULL_NONE
+        }
+        depth_stencil: depth_ptr
+        multisample: MultisampleState { count: 1, mask: 0xFFFFFFFF }
+        fragment: frag_ptr
+    }
+    let raw = Wgpu.create_pipeline(device, desc)
+    let ok = must(raw, "create_render_pipeline")?
+    .Ok(RenderPipeline.from_raw(ok))
+}
+
+pub fn upload(queue: Queue, buffer: Buffer, data: [u8]) needs { Wgpu } {
+    Wgpu.write_buffer(queue, buffer, 0, data)
+}
+
+pub fn encoder(device: Device) -> Result<CommandEncoder, str> needs { Wgpu } {
+    let raw = Wgpu.create_encoder(device, CommandEncoderDescriptor {})
+    let ok = must(raw, "create_command_encoder")?
+    .Ok(CommandEncoder.from_raw(ok))
+}
+
+pub fn begin(encoder: CommandEncoder, color: TextureView, depth: TextureView, clear_r: f64, clear_g: f64, clear_b: f64) -> Result<RenderPass, str> needs { Wgpu } {
+    let colors = Vec.new<RenderPassColorAttachment>()
+    colors.push(RenderPassColorAttachment {
+        view: color.raw()
+        depth_slice: std.u32.MAX
+        load_op: LOAD_CLEAR
+        store_op: STORE_STORE
+        clear: Color { r: clear_r, g: clear_g, b: clear_b, a: 1.0 }
+    })
+    let color_ptr = Wgpu.addr_colors(colors.view_of())
+    defer keep(colors)
+    let depths = Vec.new<RenderPassDepthAttachment>()
+    depths.push(RenderPassDepthAttachment {
+        view: depth.raw()
+        depth_load_op: LOAD_CLEAR
+        depth_store_op: STORE_STORE
+        depth_clear: 1.0
+        stencil_load_op: LOAD_CLEAR
+        stencil_store_op: STORE_STORE
+    })
+    let ds_ptr = Wgpu.addr_ds(depths.view_of())
+    defer keep(depths)
+    let desc = RenderPassDescriptor {
+        color_attachment_count: 1
+        color_attachments: color_ptr
+        depth_stencil_attachment: ds_ptr
+    }
+    let raw = Wgpu.begin_pass(encoder, desc)
+    let ok = must(raw, "begin_render_pass")?
+    .Ok(RenderPass.from_raw(ok))
+}
+
+pub fn bind(pass: RenderPass, index: u32, group: BindGroup, dynamic: bool) needs { Wgpu } {
+    let offsets = Vec.new<u32>()
+    offsets.push(0)
+    let count = if dynamic { 1 } else { 0 }
+    Wgpu.set_bind_group(pass, index, group, count, offsets.view_of())
+}
+
+pub fn draw_pass(pass: RenderPass, pipeline: RenderPipeline, vertices: u32) needs { Wgpu } {
+    Wgpu.set_pipeline(pass, pipeline)
+    Wgpu.draw(pass, vertices, 1, 0, 0)
+}
+
+pub fn prepare_pass(pass: RenderPass, width: f32, height: f32) needs { Wgpu } {
+    Wgpu.set_viewport(pass, 0.0, 0.0, width, height, 0.0, 1.0)
+    Wgpu.set_scissor(pass, 0, 0, width.to_u32(), height.to_u32())
+    Wgpu.set_stencil(pass, 0)
+}
+
+pub fn end(pass: RenderPass) needs { Wgpu } {
+    Wgpu.end_pass(pass)
+    Wgpu.release_pass(pass)
+}
+
+pub fn readback(instance: Instance, device: Device, queue: Queue, encoder: CommandEncoder, color: Texture, width: u32, height: u32) -> Result<Vec<u8>, str> needs { Wgpu } {
+    let row = width.to_u64() * 4
+    let bytes = row * height.to_u64()
+    let buf = buffer(device, USAGE_COPY_DST | USAGE_MAP_READ, bytes)?
+    Wgpu.copy_texture_to_buffer(
+        encoder,
+        TexelCopyTextureInfo { texture: color.raw(), aspect: ASPECT_ALL },
+        TexelCopyBufferInfo {
+            layout: TexelCopyBufferLayout { bytes_per_row: row.to_u32(), rows_per_image: height }
+            buffer: buf.raw()
+        },
+        Extent3D { width: width, height: height, depth_or_array_layers: 1 },
+    )
+    let raw_cmd = Wgpu.finish(encoder, CommandBufferDescriptor {})
+    let cmd_ok = must(raw_cmd, "finish")?
+    let cmd = CommandBuffer.from_raw(cmd_ok)
+    let cmds = Vec.new<CommandBuffer>()
+    cmds.push(cmd)
+    Wgpu.submit(queue, 1, cmds.view_of())
+    Wgpu.release_encoder(encoder)
+    let pixels = Vec.filled(bytes, 0u8)
+    let status = Wgpu.map_copy(instance, device, buf, 0, mut pixels)
+    Wgpu.release_buffer(buf)
+    if status != 0 {
+        let err = take_text()
+        if err.len() > 0 { return .Err(err) }
+        return .Err("map_async failed ($status)")
+    }
+    .Ok(pixels)
+}
+
+pub fn flush(s: Session) needs { Wgpu } {
+    Wgpu.flush(s.instance, s.device)
+}
